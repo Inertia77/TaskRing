@@ -16,10 +16,9 @@ concurrency:
 jobs:
   build:
     name: Build PWA
-    if: github.repository == 'Inertia77/TaskRing'
     runs-on: ubuntu-latest
     env:
-      VITE_BASE_PATH: /${{ github.event.repository.name }}/
+      VITE_BASE_PATH: /TaskRing/
       VITE_APP_RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -47,13 +46,18 @@ jobs:
       - name: Verify PWA artifacts
         run: pnpm test:pwa
 
+      - name: Inspect public build for sensitive files and values
+        run: python3 scripts/check-public-build.py dist
+
       - name: Upload Pages artifact
+        if: github.repository == 'Inertia77/TaskRing'
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
     name: Deploy
+    if: github.repository == 'Inertia77/TaskRing'
     needs: build
     runs-on: ubuntu-latest
     permissions:
