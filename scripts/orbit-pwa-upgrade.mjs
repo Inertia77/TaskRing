@@ -40,7 +40,7 @@ try{
  await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
  console.log('Old release is installed and controlled by its real worker.')
- assert.equal(await page.locator('.or-header small').getAttribute('title'),null,'old build must be genuinely pre-update')
+ assert.equal(await page.locator('.or-header small').getAttribute('title'),'应用版本 '+env.ORBIT_BASELINE_RELEASE,'baseline must have the expected independent release identity')
  await page.evaluate(async()=>{
   localStorage.setItem('orbit-upgrade-test','preserved')
   await new Promise((resolve,reject)=>{

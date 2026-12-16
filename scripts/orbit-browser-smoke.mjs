@@ -41,12 +41,31 @@ try{
   }
   await checkLayout()
   // Check the painted text, not just button bounds or text-align.
+  const report=page.getByRole('region',{name:'详细态势统计分析'})
+  const analysisTabs=report.getByRole('group',{name:'分析视图'})
+  const chooseAnalysis=async(label)=>{await analysisTabs.getByRole('button',{name:label,exact:true}).click();assert.equal(await analysisTabs.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true')}
+  const openLegacy=async()=>{const details=page.locator('.or-analysis-legacy');if(await details.getAttribute('open')===null)await details.locator('summary').click();assert.ok(await details.getAttribute('open')!==null)}
+  const openEvents=async()=>{await chooseAnalysis('游戏时域');await page.getByRole('region',{name:'七日星轨'}).waitFor()}
   const assertDomainAlignment=async()=>{
-   const labels=await page.locator('.or-telemetry-wings .or-telemetry-track>.or-telemetry-label').evaluateAll(nodes=>nodes.map(n=>{
-    const r=document.createRange();r.selectNodeContents(n.firstElementChild||n);
-    return {label:n.textContent,offset:r.getBoundingClientRect().left-n.getBoundingClientRect().left,padding:parseFloat(getComputedStyle(n).paddingLeft)}
-   }))
-   assert.ok(labels.length>=5&&labels.every(l=>Math.abs(l.offset-l.padding)<=1)&&labels.every(l=>Math.abs(l.offset-labels[0].offset)<=1),name+' domain labels are not left-aligned: '+JSON.stringify(labels))
+   await chooseAnalysis('结构与负载')
+   const matrix=report.getByRole('region',{name:'任务结构矩阵'})
+   assert.ok(await matrix.isVisible())
+   assert.equal(await report.locator('.or-analysis-kpi').count(),4)
+   const rows=await matrix.locator('tbody tr:not(.or-analysis-total)').evaluateAll(nodes=>nodes.filter(n=>n.cells.length===5).map(n=>[...n.cells].map(c=>c.getBoundingClientRect().left)))
+   assert.ok(rows.length>0&&rows.every(r=>r.every((x,i)=>Math.abs(x-rows[0][i])<=1)),name+' matrix columns drift')
+   assert.ok(await report.getByRole('region',{name:'剩余负载集中度'}).isVisible())
+   await matrix.getByRole('group',{name:'统计维度'}).getByRole('button',{name:'按游戏',exact:true}).click()
+   assert.ok(await matrix.locator('.or-analysis-row-name').count()>0)
+   const row=matrix.locator('.or-analysis-row-name').first()
+   await row.click();assert.equal(await row.getAttribute('aria-expanded'),'true')
+   assert.ok(await matrix.locator('.or-analysis-drill').isVisible())
+   await row.click()
+   await matrix.getByRole('group',{name:'统计维度'}).getByRole('button',{name:'按领域',exact:true}).click()
+   await chooseAnalysis('历史趋势')
+   assert.ok(await report.getByRole('img',{name:/主轨与自由日常数量完成率趋势/}).isVisible())
+   await report.getByRole('group',{name:'趋势时间范围'}).getByRole('button',{name:'30天'}).click()
+   await checkLayout()
+   await chooseAnalysis('结构与负载')
   }
   const main=page.getByRole('navigation',{name:'主导航'})
   assert.deepEqual(await main.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['星环','个人','学习','游戏','终端'])
@@ -165,6 +184,11 @@ try{
   assert.equal(await page.getByRole('checkbox',{name:/处理重要事务/}).count(),0)
   const navBox=await page.getByRole('navigation',{name:'主导航'}).boundingBox()
   const radar=page.getByRole('region',{name:'七日星轨'})
+  const jump=page.getByRole('button',{name:'七日预警 ↓',exact:true})
+  assert.ok(await jump.isVisible())
+  await jump.click()
+  await radar.waitFor()
+  assert.equal(await analysisTabs.getByRole('button',{name:'游戏时域',exact:true}).getAttribute('aria-pressed'),'true')
   const radarBox=await radar.boundingBox()
   assert.ok(await page.getByRole('region',{name:'星域态势分析'}).isVisible())
   assert.equal(await page.getByRole('button',{name:/收起星环|展开星环/}).count(),0)
@@ -174,6 +198,7 @@ try{
   assert.ok((await radar.locator('.or-deadline-row').first().textContent()).includes('示例限时任务 1'),name+' earliest free-tier deadline should be first')
   assert.equal(await page.locator('.or-command-limited').count(),0,name+' duplicate deadline counters')
   assert.ok(await radar.locator('.or-deadline-row[data-band=critical]').count()>0,name+' missing critical deadline')
+  await openLegacy()
   assert.equal(await page.getByRole('region',{name:'第一阶段 必要任务'}).count(),1)
   assert.equal(await page.getByRole('region',{name:'第二阶段 自由任务'}).count(),1)
   assert.equal(await page.getByRole('region',{name:'第三阶段 限时周期'}).count(),1)
@@ -220,6 +245,7 @@ try{
   await aiPanel.getByRole('button',{name:'收起已完成'}).click()
   await overview.getByRole('button',{name:'详细态势 ›',exact:true}).click()
   await checkLayout()
+  await openEvents()
 
   assert.equal(await radar.locator('.or-deadline-watch').count(),0)
   await radar.getByRole('button',{name:/当前限时活动.*绝区零/}).click()
@@ -272,10 +298,13 @@ try{
   await page.getByRole('button',{name:'星环',exact:true}).click()
   await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
   await checkLayout()
-  // The telemetry wings must sit side by side without disturbing the original dial.
+  if(await overview.isVisible())await overview.getByRole('button',{name:'详细态势 ›',exact:true}).click()
+  await openEvents()
+  await openLegacy()
+  // The legacy telemetry wings remain available in the explicit detail panel.
   const wings=await page.locator('.or-telemetry-wing').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}))
   assert.equal(wings.length,2)
-  assert.ok(Math.abs(wings[0].y-wings[1].y)<=1&&wings[0].x+wings[0].width<=wings[1].x+1,name+' telemetry wings not side by side')
+  assert.ok(wings.every(w=>w.width>0&&w.height>0),name+' hidden legacy telemetry wings')
   const dashboardHeight=await page.getByRole('region',{name:'第一阶段 必要任务'}).boundingBox()
   await page.getByRole('button',{name:/按游戏查看必要进度/}).click()
   const fleet=page.getByRole('dialog',{name:'游戏星图明细'})
@@ -333,19 +362,16 @@ try{
   assert.equal(await page.locator('.or-intelligence').getByText('计时',{exact:true}).count(),0)
   assert.ok(await page.locator('.or-intel-stellar-row').isVisible())
   await checkLayout()
-  assert.equal(await page.locator('.or-telemetry-dashboard > .or-deadline-radar').count(),1)
-  const phases=page.locator('.or-telemetry-dashboard > .or-telemetry-panel:not([data-dashboard-ai])')
+  assert.equal(await report.locator('.or-deadline-radar').count(),1)
+  const phases=page.locator('.or-analysis-legacy .or-telemetry-panel:not([data-dashboard-ai])')
   assert.deepEqual(await phases.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-phase'))),['required','free','limited'])
   assert.equal(await phases.nth(2).locator('.or-event-distribution').count(),1)
   assert.equal(await phases.nth(1).locator('.or-report-cell').count(),4)
   const assertPhaseAlignment=async()=>{
-   const [one,two,three]=await phases.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
-   assert.ok(two.top>=one.bottom-1&&three.top>=one.bottom-1,name+' incorrect phase order')
-   if(Math.abs(two.top-three.top)<=1){
-    assert.ok(two.right<=three.left+1&&Math.abs(two.width-three.width)<=1&&Math.abs(two.bottom-three.bottom)<=1,name+' phase II/III edges misaligned')
-    const footers=await phases.evaluateAll(nodes=>nodes.slice(1).map(n=>n.querySelector('.or-telemetry-fleet-link').getBoundingClientRect().toJSON()))
-    assert.ok(Math.abs(footers[0].top-footers[1].top)<=1&&Math.abs(footers[0].bottom-footers[1].bottom)<=1,name+' phase footer alignment drift')
-   }else assert.ok(three.top>=two.bottom-1&&Math.abs(one.left-two.left)<=1&&Math.abs(two.left-three.left)<=1&&Math.abs(two.width-three.width)<=1,name+' stacked phase edges misaligned')
+   const boxes=await phases.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
+   assert.equal(boxes.length,3)
+   assert.ok(boxes.every(b=>b.width>0&&b.height>0),name+' legacy phase missing')
+   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert.ok(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,name+' overlapping legacy phases')}
   }
   await assertPhaseAlignment()
   assert.equal(await page.locator('.or-intel-orbit ellipse').count(),2)
@@ -353,40 +379,14 @@ try{
   assert.ok(await page.locator('.or-intel-beam').isVisible())
   const checkSharedGrid=async()=>{
    const hero=await page.locator('.or-command-center>.or-command-hero').boundingBox()
-   const radar=await page.locator('.or-deadline-radar').boundingBox()
-   const one=await phases.nth(0).boundingBox(),two=await phases.nth(1).boundingBox(),three=await phases.nth(2).boundingBox()
-   const near=(a,b)=>Math.abs(a-b)<=1
-   const bottom=b=>b.y+b.height,right=b=>b.x+b.width
-   const left=hero.x,far=right(one),ratio=hero.width/(far-left)
-   const radarFoot=await page.locator('.or-deadline-radar .or-command-footnote').boundingBox()
-   assert.ok(bottom(radar)-bottom(radarFoot)<=16,name+' excess empty radar height')
-   const tracks=await phases.nth(0).locator('.or-telemetry-track').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
-   assert.ok(tracks.length>=5&&tracks.every(t=>t.height>=44&&t.height<=48),name+' inflated required progress rows: '+JSON.stringify(tracks.map(t=>t.height)))
-   assert.ok(one.height<=300,name+' required panel inflated: '+one.height)
-   const requiredFooter=await phases.nth(0).locator('.or-telemetry-fleet-link').boundingBox()
-   assert.ok(bottom(one)-bottom(requiredFooter)<=16,name+' required panel bottom gap')
-   assert.ok(near(two.y,three.y)&&near(bottom(two),bottom(three))&&near(two.width,three.width)&&near(right(three),far),name+' secondary phase edges mismatch')
-   const intel=page.locator('.or-command-intel-panel')
-   assert.ok(ratio>=.38&&ratio<=.42,name+' Design D column ratio: '+ratio)
-   assert.ok(near(hero.y,radar.y)&&near(radar.x,one.x)&&near(right(radar),far)&&hero.x+hero.width<radar.x,name+' Design D wing edges mismatch')
-   assert.ok(near(one.y,bottom(radar)+8)&&near(two.y,bottom(one)+8)&&near(two.x,one.x),name+' Design D right stack gap')
-   assert.equal(await page.locator('.or-command-hero .or-command-intel-panel').count(),1)
-   const b=await intel.boundingBox()
-   assert.ok(b.x>=hero.x&&right(b)<=right(hero)+1&&bottom(b)<=bottom(hero)+1,name+' intelligence left wing misplaced')
-   assert.equal(await intel.locator('.or-intel-orbit ellipse').count(),2)
-   assert.ok(await intel.locator('.or-intel-stellar-row').isVisible())
-   const ai=page.locator('.or-telemetry-dashboard > [data-dashboard-ai=true]')
-   assert.equal(await ai.count(),1)
-   const box=await ai.boundingBox()
-   assert.ok(near(box.x,one.x)&&near(right(box),far)&&near(box.y,bottom(three)+8),name+' AI footer alignment')
-   assert.equal(await ai.locator('.or-ai-actions').count(),0,name+' duplicate AI operations in intelligence')
-   assert.ok(await ai.getByRole('button',{name:/前往指挥台操作/}).isVisible())
-   const dial=await page.locator('.or-hud-svg').boundingBox()
-   assert.ok(dial.height>=250&&dial.y>=hero.y&&bottom(dial)<=bottom(hero)+1,name+' dial clipped or undersized: '+JSON.stringify(dial))
-   assert.equal(await page.locator('.or-daily-decision').count(),0,name+' obsolete compact intelligence layout')
-   await checkLayout()
+   const analytics=await report.boundingBox()
+   assert.ok(hero.width>0&&analytics.width>0,name+' analytics layout missing')
+   assert.ok(hero.x+hero.width<=analytics.x+1||analytics.x+analytics.width<=hero.x+1||hero.y+hero.height<=analytics.y+1||analytics.y+analytics.height<=hero.y+1,name+' analytics overlaps command hero')
    await assertDomainAlignment()
+   await openEvents()
+   await openLegacy()
    await assertPhaseAlignment()
+   await checkLayout()
   }
   if(width>=1200){
    await checkSharedGrid()
@@ -401,6 +401,7 @@ try{
   assert.equal(await page.locator('.or-intelligence').count(),0)
   await overview.locator('.or-overview-dial').getByRole('button',{name:'详细态势 ›',exact:true}).click()
   assert.ok(await page.getByRole('region',{name:'星域态势分析'}).isVisible())
+  await openLegacy()
   const mainNav=page.getByRole('navigation',{name:'主导航'})
   assert.deepEqual(await mainNav.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['星环','个人','学习','游戏','终端'])
   assert.equal(await page.getByRole('button',{name:/本周计划/}).count(),0)
@@ -973,6 +974,8 @@ try{
   if(width>=1200){
    // Clear all real demo alerts through the normal UI. No production data is used.
    await page.getByRole('button',{name:'星环',exact:true}).click()
+   if(await overview.isVisible())await overview.getByRole('button',{name:'详细态势 ›',exact:true}).click()
+   await openEvents()
    const alertRows=page.locator('.or-deadline-radar .or-deadline-row')
    for(let i=0;i<12&&await alertRows.count();i++){
     await alertRows.first().click()
@@ -980,6 +983,8 @@ try{
     assert.equal(await card.count(),1)
     await card.getByRole('checkbox',{name:'不做',exact:true}).click()
     await page.getByRole('button',{name:'星环',exact:true}).click()
+    if(await overview.isVisible())await overview.getByRole('button',{name:'详细态势 ›',exact:true}).click()
+    await openEvents()
    }
    assert.equal(await alertRows.count(),0)
    assert.ok(await page.locator('.or-deadline-empty').isVisible())

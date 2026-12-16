@@ -1,0 +1,65 @@
+name: ORBIT browser smoke
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Chromium mobile and desktop
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install app
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.34.5 --activate
+          pnpm install --frozen-lockfile
+      - name: Install isolated browser harness
+        run: |
+          npm install --prefix /tmp/orbit-browser --no-save playwright@1.56.1
+          /tmp/orbit-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Build and start local preview
+        run: |
+          VITE_BASE_PATH=/taskring-ai/ VITE_APP_RELEASE=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb pnpm build
+          printf '{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}' > dist/release.json
+          VITE_BASE_PATH=/taskring-ai/ pnpm exec vite preview --host 127.0.0.1 --port 4173 > /tmp/orbit-preview.log 2>&1 &
+          for n in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/taskring-ai/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/orbit-preview.log
+          exit 1
+      - name: Run synthetic browser smoke
+        env:
+          ORBIT_PLAYWRIGHT_ENTRY: /tmp/orbit-browser/node_modules/playwright/index.mjs
+          ORBIT_BROWSER_URL: http://127.0.0.1:4173/taskring-ai/
+        run: node scripts/orbit-browser-smoke.mjs
+      - name: Build independent baseline release
+        run: |
+          cp -a dist /tmp/orbit-current
+          VITE_BASE_PATH=/taskring-ai/ VITE_APP_RELEASE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa pnpm build
+          printf '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' > dist/release.json
+          mv dist /tmp/orbit-baseline
+          mv /tmp/orbit-current dist
+      - name: Real Service Worker upgrade and offline fallback
+        env:
+          ORBIT_PLAYWRIGHT_ENTRY: /tmp/orbit-browser/node_modules/playwright/index.mjs
+          ORBIT_OLD_DIST: /tmp/orbit-baseline
+          ORBIT_BASELINE_RELEASE: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        run: node scripts/orbit-pwa-upgrade.mjs
+      - name: Upload synthetic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-browser-screenshots
+          path: orbit-browser-results/
+          if-no-files-found: ignore

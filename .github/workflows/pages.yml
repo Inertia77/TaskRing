@@ -1,0 +1,79 @@
+name: Deploy TaskRing to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build PWA
+    if: github.repository == 'Inertia77/TaskRing'
+    runs-on: ubuntu-latest
+    env:
+      VITE_BASE_PATH: /${{ github.event.repository.name }}/
+      VITE_APP_RELEASE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Enable pinned pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.34.5 --activate
+          pnpm --version
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build GitHub Pages PWA
+        run: |
+          printf 'VITE_BASE_PATH=%s\n' "$VITE_BASE_PATH" > .env.production.local
+          pnpm build
+          cp dist/index.html dist/404.html
+          node -e 'require("node:fs").writeFileSync("dist/release.json", JSON.stringify({sha:process.env.GITHUB_SHA}))'
+
+      - name: Verify PWA artifacts
+        run: pnpm test:pwa
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify deployed release identity
+        run: |
+          node --input-type=module -e '
+            const url = new URL("release.json?sha=" + process.env.GITHUB_SHA, process.env.PAGE_URL);
+            for (let i=0;i<12;i++) {
+              try { const r=await fetch(url,{cache:"no-store"}); if(r.ok && (await r.json()).sha===process.env.GITHUB_SHA) process.exit(0); } catch { /* CDN propagation */ }
+              await new Promise(resolve=>setTimeout(resolve,5000));
+            }
+            throw Error("Deployed release identity not confirmed");'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
