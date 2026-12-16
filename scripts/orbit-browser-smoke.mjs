@@ -46,6 +46,7 @@ try{
   const chooseAnalysis=async(label)=>{await analysisTabs.getByRole('button',{name:label,exact:true}).click();assert.equal(await analysisTabs.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true')}
   const openLegacy=async()=>{const details=page.locator('.or-analysis-legacy');if(await details.getAttribute('open')===null)await details.locator('summary').click();assert.ok(await details.getAttribute('open')!==null)}
   const openEvents=async()=>{await chooseAnalysis('游戏时域');await page.getByRole('region',{name:'七日星轨'}).waitFor()}
+  const ensureOverview=async()=>{const back=page.getByRole('button',{name:'‹ 今日总览',exact:true});if(await back.isVisible())await back.click();await overview.waitFor()}
   const assertDomainAlignment=async()=>{
    await chooseAnalysis('结构与负载')
    const matrix=report.getByRole('region',{name:'任务结构矩阵'})
@@ -412,6 +413,7 @@ try{
   assert.equal(await academy.getByRole('group',{name:'学习周期'}).getByRole('button',{name:'学习日常',exact:true}).getAttribute('aria-pressed'),'true')
   assert.ok(await academy.getByRole('checkbox',{name:'语言学习',exact:true}).isVisible())
   await mainNav.getByRole('button',{name:'星环',exact:true}).click()
+  await ensureOverview()
   const coreBefore=await page.locator('.or-hud-svg').getAttribute('aria-label')
   await page.getByRole('button',{name:'兼容行动 周常',exact:true}).click()
   await page.getByRole('heading',{name:'个人行动',exact:true}).waitFor()
@@ -434,6 +436,7 @@ try{
   await personalSkip.waitFor({state:'detached'})
   assert.ok((await page.locator('.or-ops-toolbar').textContent()).includes('1 不做'))
   await mainNav.getByRole('button',{name:'星环',exact:true}).click()
+  await ensureOverview()
   const personalRing=page.getByRole('button',{name:'个人可选 周常',exact:true})
   assert.equal(await personalRing.locator('b').textContent(),'1/1')
   assert.equal(await page.locator('.or-hud-svg').getAttribute('aria-label'),coreBefore)
@@ -446,6 +449,7 @@ try{
   await checkLayout()
   await page.screenshot({path:'orbit-browser-results/'+name+'-personal-weekly.png'})
   await mainNav.getByRole('button',{name:'星环',exact:true}).click()
+  await ensureOverview()
   assert.equal(await page.locator('.or-hud-svg').getAttribute('aria-label'),coreBefore)
   await page.getByRole('button',{name:'个人可选 日常',exact:true}).click()
   assert.ok(await page.getByRole('checkbox',{name:'示例可选任务',exact:true}).isVisible())
@@ -526,6 +530,7 @@ try{
   await page.locator('.or-action-receipt').waitFor({state:'hidden',timeout:5000})
   assert.equal(await stellar.count(),0)
   await page.getByRole('button',{name:'星环',exact:true}).click()
+  await ensureOverview()
   await page.getByRole('button',{name:/次要日常/}).click()
   await page.getByRole('heading',{name:'游戏星域'}).waitFor()
   await checkLayout()
