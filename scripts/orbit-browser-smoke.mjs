@@ -186,15 +186,22 @@ try{
   const navBox=await page.getByRole('navigation',{name:'主导航'}).boundingBox()
   const radar=page.getByRole('region',{name:'七日星轨'})
   const jump=page.getByRole('button',{name:'七日预警 ↓',exact:true})
-  assert.ok(await jump.isVisible())
-  await jump.click()
+  if(width<850){
+   assert.ok(await jump.isVisible())
+   const jb=await jump.boundingBox()
+   assert.ok(jb.y+jb.height<navBox.y+1,name+' deadline jump below first viewport')
+   await jump.click()
+   await page.waitForFunction(()=>{const r=document.getElementById('or-deadline-radar')?.getBoundingClientRect();return !!r&&r.top<window.innerHeight&&r.bottom>0})
+  }else{
+   assert.equal(await jump.isVisible(),false,name+' desktop uses the analysis tab')
+   await openEvents()
+  }
   await radar.waitFor()
   assert.equal(await analysisTabs.getByRole('button',{name:'游戏时域',exact:true}).getAttribute('aria-pressed'),'true')
   const radarBox=await radar.boundingBox()
+  assert.ok(radarBox.height>0)
   assert.ok(await page.getByRole('region',{name:'星域态势分析'}).isVisible())
   assert.equal(await page.getByRole('button',{name:/收起星环|展开星环/}).count(),0)
-  if(width<850){const jump=page.getByRole('button',{name:'七日预警 ↓',exact:true});assert.ok(await jump.isVisible());const jb=await jump.boundingBox();assert.ok(jb.y+jb.height<navBox.y+1,name+' deadline jump below first viewport');await jump.click();await page.waitForFunction(()=>{const r=document.getElementById('or-deadline-radar')?.getBoundingClientRect();return !!r&&r.top<window.innerHeight&&r.bottom>0})}
-  else assert.ok(radarBox.height>0)
   assert.equal(await radar.locator('.or-deadline-row').count(),3)
   assert.ok((await radar.locator('.or-deadline-row').first().textContent()).includes('示例限时任务 1'),name+' earliest free-tier deadline should be first')
   assert.equal(await page.locator('.or-command-limited').count(),0,name+' duplicate deadline counters')
