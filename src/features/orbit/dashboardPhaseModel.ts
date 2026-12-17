@@ -5,7 +5,7 @@ export const inDashboard=(a:Action)=>!a.aiCollab&&(a.domain!=='游戏'||(a.tier!
 export function phaseProgress(rows:Action[],optional:boolean,now:number){
  const scope=rows.filter(a=>inDashboard(a)&&(a.period==='limited'||a.optional)===optional)
  const regular=scope.filter(a=>a.period!=='limited')
- const daily=executionStats(regular.filter(a=>a.period==='daily'||a.period==='sequence'))
+ const daily=(optional?processedStats:executionStats)(regular.filter(a=>a.period==='daily'||a.period==='sequence'))
  const weekly=(optional?processedStats:executionStats)(regular.filter(a=>a.period==='weekly'))
  const pending=scope.filter(a=>a.period==='limited'&&!isSettled(a))
  const ready=pending.filter(a=>actionableLimited(a,now))
