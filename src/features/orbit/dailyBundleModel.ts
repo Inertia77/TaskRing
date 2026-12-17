@@ -27,6 +27,7 @@ export function bundleTargets(g:DailyBundle){
  return important.length?important:g.items
 }
 export const bundleComplete=(g:DailyBundle)=>bundleTargets(g).every(a=>a.done)
+export const bundleSkipped=(g:DailyBundle)=>g.optional&&bundleTargets(g).every(a=>a.skipped)
 export const bundleChanges=(g:DailyBundle,value:boolean)=>bundleTargets(g).filter(a=>a.done!==value)
 export function matchingDailyRows(rows:Action[],matches:(a:Action)=>boolean){return dailyBundles(rows).filter(g=>g.items.some(matches)).flatMap(g=>g.items)}
 
@@ -34,5 +35,5 @@ export function matchingDailyRows(rows:Action[],matches:(a:Action)=>boolean){ret
 export function countingUnits(rows:Action[]):Action[]{
  const groups=dailyBundles(rows)
  const regular=rows.filter(a=>!isGameDaily(a))
- return [...regular,...groups.map(g=>({...bundleTargets(g)[0],id:'daily-bundle:'+g.key,optional:g.optional,required:!g.optional,done:bundleComplete(g)}))]
+ return [...regular,...groups.map(g=>({...bundleTargets(g)[0],id:'daily-bundle:'+g.key,optional:g.optional,required:!g.optional,done:bundleComplete(g),skipped:bundleSkipped(g)}))]
 }
