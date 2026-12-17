@@ -2,14 +2,14 @@ import {useState,type ReactNode} from 'react'
 import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel,type GamePhase} from './gameConfigModel'
 import {DailyBundleCard} from './DailyBundleCard'
 import {isSettled} from './limitedOutcome'
-import {dailyBundles,bundleComplete,bundleChanges,bundleTargets,matchingDailyRows} from './dailyBundleModel'
+import {dailyBundles,bundleComplete,bundleSkipped,bundleChanges,bundleTargets,matchingDailyRows} from './dailyBundleModel'
 import {MasonryGrid} from './MasonryGrid'
 import {EventDeck} from './EventDeck'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress,limitedGroup,executionStats,processedStats} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
 import type {DeckPeriod} from './deckPrefs'
-type Props={phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;rows:(a:Action[])=>ReactNode}
+type Props={phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;onSkipDaily?:(rows:Action[],skip:boolean)=>void;rows:(a:Action[])=>ReactNode}
 const tierNames=tierLabels
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
@@ -43,9 +43,9 @@ export function GameOpsPanel(p:Props){
  const current=p.period==='daily'?matchingDailyRows(periodScope,p.matches):periodScope.filter(p.matches)
  const batch=dailyBundles(current.filter(a=>!a.optional)).filter(g=>!bundleComplete(g)&&bundleChanges(g,true).every(p.canAct)).flatMap(g=>bundleChanges(g,true))
  const batchCount=dailyBundles(batch).length
- const shown=p.period==='daily'?dailyBundles(current).filter(g=>p.showDone||!bundleComplete(g)||p.visible(bundleTargets(g)).length>0).flatMap(g=>g.items):p.visible(current)
- const completedCount=executionStats(current).done,skippedCount=current.filter(a=>a.skipped).length
- const showProcessed=p.period==='limited'||phase==='free'&&p.period==='weekly'
+ const shown=p.period==='daily'?dailyBundles(current).filter(g=>p.showDone||(!bundleSkipped(g)&&(!bundleComplete(g)||p.visible(bundleTargets(g)).length>0))).flatMap(g=>g.items):p.visible(current)
+ const completedCount=executionStats(current).done,skippedCount=p.period==='daily'?dailyBundles(current).filter(bundleSkipped).length:current.filter(a=>a.skipped).length
+ const showProcessed=p.period==='limited'||phase==='free'
  const name=selectedGame?.game_name||(phase==='required'?'主轨行动':phase==='free'?'自由航行':tierNames[p.tier])+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const necessary=dailyBundles(p.confirmed.actions.filter(a=>a.domain==='游戏'&&!a.optional)).filter(g=>!bundleComplete(g)).length
@@ -85,7 +85,7 @@ export function GameOpsPanel(p:Props){
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
   <MasonryGrid className="or-game-groups" single={!!selected}>{games.filter(g=>!selected||g.game_key===selected).map(g=>{
    const rr=shown.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,now)
-   if(p.period==='daily')return rr.length?<section className="or-panel or-fleet-card or-ops-card or-daily-game-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key+':daily'}><div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{dailyBundles(done).filter(bundleComplete).length}/{dailyBundles(done).length} 组完成 · {done.length} 项明细</small></span></div>{dailyBundles(rr).map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} forceExpanded={hasSearch}/>)}</section>:null
+   if(p.period==='daily')return rr.length?<section className="or-panel or-fleet-card or-ops-card or-daily-game-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key+':daily'}><div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{dailyBundles(done).filter(bundleComplete).length}/{dailyBundles(done).length} 组完成 · {done.length} 项明细</small></span></div>{dailyBundles(rr).map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} onSkip={p.onSkipDaily} forceExpanded={hasSearch}/>)}</section>:null
    const optional=p.period==='limited'||phase==='free'?[]:rr.filter(a=>a.optional)
    const primary=rr.filter(a=>p.period==='limited'||phase==='free'||!a.optional).sort((a,b)=>{
     if(p.period==='limited'){const rank=(x:Action)=>['ready','blocked','processed'].indexOf(limitedGroup(x,now));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
