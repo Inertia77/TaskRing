@@ -40,13 +40,14 @@ const resourceFullGroupLimit=10
 type ResourceItem=NonNullable<NonNullable<NonNullable<OrbitData['refs']>[number]['items']>[number]>
 export function ResourceLibrary({data}:{data?:OrbitData}){
  const [query,setQuery]=useState('')
- const [detail,setDetail]=useState<{title:string;note?:string}|null>(null)
+ const [detail,setDetail]=useState<{title:string;note?:string;url?:string;archive?:string;workflow?:boolean}|null>(null)
+ const [resourceCopy,setResourceCopy]=useState('')
  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
  const [activeGroup,setActiveGroup]=useState<string|null>(null)
  const [groupQuery,setGroupQuery]=useState('')
  const opener=useRef<HTMLButtonElement|null>(null)
  const closeGroup=()=>{setActiveGroup(null);setGroupQuery('');opener.current?.focus()}
- const closeDetail=()=>setDetail(null)
+ const closeDetail=()=>{setDetail(null);setResourceCopy('')}
  const term=query.trim().toLowerCase()
  const groups=(data?.refs||[]).filter(g=>g.enabled!==false).map(g=>({...g,items:(g.items||[]).filter(i=>i.enabled!==false&&[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
  const selected=groups.find(g=>g.id===activeGroup)
@@ -58,6 +59,11 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
  const setAll=(close:boolean)=>setCollapsed(old=>({...old,...Object.fromEntries(groups.map(g=>[g.id,close]))}))
  const renderItem=(i:ResourceItem)=>{
   const href=safeTaskUrl(i.url||'')
+  if(i.id.startsWith('ref-ai-')){
+   const task=data?.workspace?.configuration.tasks?.find(t=>'ref-ai-'+t.id===i.id)
+   const note=task?.note||i.note||''
+   return <div className="or-resource-tile" key={i.id}><button type="button" className="or-resource-item or-resource-static" onClick={()=>{setResourceCopy('');setDetail({title:i.title,note,url:href||undefined,archive:task?.ai_archive_url,workflow:true})}}><span className="or-resource-label"><strong>{i.title}</strong><small>查看 / 复制 Prompt</small></span><span className="or-resource-arrow" aria-hidden="true">›</span></button></div>
+  }
   const body=<><span className="or-resource-label"><strong>{i.title}</strong>{i.note&&<small>{i.note}</small>}</span><span className="or-resource-arrow" aria-hidden="true">{href?'↗':'·'}</span></>
   return <div className="or-resource-tile" key={i.id}>{href?<a className="or-resource-item" href={href} title={[i.title,i.note].filter(Boolean).join("\n")} target="_blank" rel="noopener noreferrer">{body}</a>:<button type="button" className="or-resource-item or-resource-static" title={i.title} onClick={()=>setDetail({title:i.title,note:i.note})}>{body}</button>}</div>
  }
@@ -82,6 +88,6 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
    </section>
   })}</MasonryGrid>
   {selected&&portalTarget&&createPortal(<div className="or-modal or-resource-browser-overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)closeGroup()}}><section className="or-panel or-editor or-resource-browser" role="dialog" aria-modal="true" aria-label={selected.title+' 全部资料'} onKeyDown={handleGroupKey}><div className="or-section-head"><div><h2>{selected.title}</h2><small>{selected.items.length} 项资料</small></div><button type="button" onClick={closeGroup}>关闭</button></div><input autoFocus className="or-field" type="search" value={groupQuery} onChange={e=>setGroupQuery(e.target.value)} placeholder="在此分组内搜索" aria-label="搜索当前分组"/><div className="or-resource-browser-scroll"><div className="or-resource-items">{groupItems.map(renderItem)}</div>{!groupItems.length&&<p className="or-muted">没有匹配资料</p>}</div><small aria-live="polite">显示 {groupItems.length} / {selected.items.length} 项</small></section></div>,portalTarget)}
-  {detail&&portalTarget&&createPortal(<div className="or-modal or-task-detail-modal" role="presentation" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();closeDetail()}}}><section className="or-panel or-editor or-task-detail-dialog" role="dialog" aria-modal="true" aria-label={'资料详情：'+detail.title}><div className="or-section-head"><h2>{detail.title}</h2><button autoFocus type="button" onClick={closeDetail}>关闭</button></div>{detail.note?<div className="or-note-text">{detail.note}</div>:<p className="or-muted">暂无链接或备注。</p>}</section></div>,portalTarget)}
+  {detail&&portalTarget&&createPortal(<div className="or-modal or-task-detail-modal" role="presentation" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();closeDetail()}}}><section className="or-panel or-editor or-task-detail-dialog" role="dialog" aria-modal="true" aria-label={'资料详情：'+detail.title}><div className="or-section-head"><h2>{detail.title}</h2><button autoFocus type="button" onClick={closeDetail}>关闭</button></div>{detail.workflow&&<div className="or-ai-editor-actions" style={{display:'flex',flexWrap:'wrap',gap:8}}><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(detail.note||'');setResourceCopy('已复制完整 Prompt')}catch{setResourceCopy('复制失败，请手动选择下方文本')}}}>复制 Prompt</button>{detail.url&&<a href={detail.url} target="_blank" rel="noopener noreferrer">打开 Chat ↗</a>}{safeTaskUrl(detail.archive||'')&&<a href={detail.archive} target="_blank" rel="noopener noreferrer">归档 ↗</a>}</div>}{resourceCopy&&<small role="status">{resourceCopy}</small>}{detail.note?<div className="or-note-text" style={detail.workflow?{whiteSpace:'pre-wrap',overflowWrap:'anywhere',userSelect:'text',maxHeight:'55dvh',overflowY:'auto'}:undefined}>{detail.note}</div>:<p className="or-muted">暂无链接或备注。</p>}</section></div>,portalTarget)}
  </section>
 }
