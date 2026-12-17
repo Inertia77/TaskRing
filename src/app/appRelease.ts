@@ -41,6 +41,8 @@ export function installAppUpdateChecks() {
       checkRelease(),
     ]).then(() => undefined).finally(() => { checking = undefined })
   }
+  // Standalone mobile apps can remain visible without firing focus or pageshow.
+  window.setInterval(check, 60_000)
   window.addEventListener('focus', check)
   window.addEventListener('online', check)
   window.addEventListener('pageshow', check)
