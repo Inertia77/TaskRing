@@ -50,14 +50,14 @@ jobs:
         run: python3 scripts/check-public-build.py dist
 
       - name: Upload Pages artifact
-        if: github.repository == 'Inertia77/TaskRing'
+        if: github.repository == 'Inertia77/TaskRing' && github.event.repository.private == false
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
     name: Deploy
-    if: github.repository == 'Inertia77/TaskRing'
+    if: github.repository == 'Inertia77/TaskRing' && github.event.repository.private == false
     needs: build
     runs-on: ubuntu-latest
     permissions:
