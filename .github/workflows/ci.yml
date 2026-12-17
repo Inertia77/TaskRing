@@ -181,7 +181,14 @@ jobs:
           grep -F 'enable_anonymous_sign_ins = false' supabase/config.toml
 
       - name: Start local Supabase
-        run: pnpm exec supabase start
+        shell: bash
+        run: |
+          # The local CLI prints connection details and keys on both output streams.
+          if ! pnpm exec supabase start > /dev/null 2>&1; then
+            echo "::error::Local Supabase start failed. Check Docker health and local migrations."
+            exit 1
+          fi
+          echo "Local Supabase started."
 
       - name: Rebuild local database from migrations and seed
         run: pnpm exec supabase db reset --local
@@ -206,7 +213,7 @@ jobs:
             fi
             sleep 1
           done
-          cat /tmp/secretary-api.log
+          echo "::error::Local Secretary API did not return the expected 401 before timeout."
           exit 1
 
       - name: Real Auth, Data API, Secretary, Daily Plan, Execution, and Offline Outbox integration
@@ -214,13 +221,13 @@ jobs:
         run: |
           set -euo pipefail
           env_file="$(mktemp)"
-          pnpm exec supabase status -o env > "$env_file"
+          trap 'rm -f "$env_file"' EXIT
+          pnpm exec supabase status -o env > "$env_file" 2>/dev/null
           api_url="$(sed -n 's/^API_URL="\([^"]*\)"$/\1/p' "$env_file")"
           publishable_key="$(sed -n 's/^PUBLISHABLE_KEY="\([^"]*\)"$/\1/p' "$env_file")"
           if [ -z "$publishable_key" ]; then
             publishable_key="$(sed -n 's/^ANON_KEY="\([^"]*\)"$/\1/p' "$env_file")"
           fi
-          rm -f "$env_file"
           test -n "$api_url"
           test -n "$publishable_key"
           VITE_SUPABASE_URL="$api_url" VITE_SUPABASE_PUBLISHABLE_KEY="$publishable_key" \
@@ -241,4 +248,5 @@ jobs:
           if [ -f /tmp/secretary-api.pid ]; then
             kill "$(cat /tmp/secretary-api.pid)" 2>/dev/null || true
           fi
+          rm -f /tmp/secretary-api.pid /tmp/secretary-api.log
           pnpm exec supabase stop --no-backup
