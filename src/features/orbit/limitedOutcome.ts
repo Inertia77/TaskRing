@@ -19,6 +19,12 @@ export function limitedOutcomePatch(a:Action,outcome:LimitedOutcome,now:number){
 
 /** Weekly optional routines have a cycle-scoped outcome, independent of event lifecycle. */
 export function canSkipWeekly(a:Action){return a.period==='weekly'&&a.optional&&!a.ops&&!a.aiCollab}
+export const canSkipDaily=(a:Action)=>a.domain==='游戏'&&a.period==='daily'&&a.optional&&!a.ops&&!a.aiCollab
+export const canSkipRoutine=(a:Action)=>canSkipWeekly(a)||canSkipDaily(a)
+export function routineSkipKey(key:string){
+ const daily=/^taskring_github_v2_gqv4_daily_(\d{4}-\d{2}-\d{2})_(.+)$/.exec(key)
+ return daily?'taskring_github_v2_'+daily[1]+'_orbit_skip_gqv4_daily_'+daily[2]:weeklySkipKey(key)
+}
 export function weeklySkipKey(key:string){
  const match=/^taskring_github_v2_gqv4_weekly_(\d{4}-\d{2}-\d{2})_(.+)$/.exec(key)
  if(match)return 'taskring_github_v2_'+match[1]+'_orbit_skip_gqv4_weekly_'+match[2]
@@ -27,6 +33,6 @@ export function weeklySkipKey(key:string){
  throw new Error('无效的周常执行键')
 }
 export function withActionOutcome(a:Action,outcome:LimitedOutcome):Action{
- if(canSkipWeekly(a))return {...a,done:outcome==='DONE',skipped:outcome==='SKIP'}
+ if(canSkipRoutine(a))return {...a,done:outcome==='DONE',skipped:outcome==='SKIP'}
  return withLimitedOutcome(a,outcome)
 }
