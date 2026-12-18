@@ -949,6 +949,8 @@ try{
   assert.equal(await page.getByRole('heading',{name:'资料库',exact:true}).count(),1)
   await checkLayout()
   const library=page.getByRole('region',{name:'资料目录'})
+  assert.equal(await library.getByRole('link').count(),0)
+  await library.getByRole('button',{name:'全部展开',exact:true}).click()
   assert.equal(await library.getByRole('link').count(),5)
   assert.equal(await library.getByRole('link',{name:'示例管理入口'}).getAttribute('href'),'https://example.com/management')
   const expandAll=library.getByRole('button',{name:'全部展开',exact:true})
