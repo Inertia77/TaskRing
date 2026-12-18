@@ -9,6 +9,7 @@ const data=(size=23)=>({...demoOrbit(),refs:[{id:'news',title:'新闻专题',ena
 describe('resource group browser without pagination',()=>{
  it.each([7,8,10])('shows all %i small group entries without extra navigation',size=>{
   render(<ResourceLibrary data={data(size)}/>)
+  fireEvent.click(screen.getByRole('button',{name:/新闻专题/}))
   expect(screen.getAllByRole('link')).toHaveLength(size)
   expect(screen.queryByRole('button',{name:/查看全部/})).toBeNull()
   expect(screen.queryByRole('button',{name:/下一页/})).toBeNull()
@@ -16,6 +17,7 @@ describe('resource group browser without pagination',()=>{
  it('keeps long groups bounded and opens all entries in one searchable panel',()=>{
   render(<ResourceLibrary data={data()}/>)
   const library=screen.getByRole('region',{name:'资料目录'})
+  fireEvent.click(within(library).getByRole('button',{name:/新闻专题/}))
   expect(within(library).getAllByRole('link')).toHaveLength(6)
   const open=within(library).getByRole('button',{name:'新闻专题 查看全部 23 项'})
   fireEvent.click(open)
@@ -32,7 +34,6 @@ describe('resource group browser without pagination',()=>{
  it('searches all entries and restores the previous collapse state',()=>{
   render(<ResourceLibrary data={data()}/>)
   const heading=screen.getByRole('button',{name:/新闻专题\s*23/})
-  fireEvent.click(heading)
   expect(heading.getAttribute('aria-expanded')).toBe('false')
   fireEvent.change(screen.getByRole('searchbox',{name:'搜索资料'}),{target:{value:'检索 23'}})
   expect(screen.getAllByRole('link')).toHaveLength(1)
