@@ -189,7 +189,15 @@ try{
   if(width<850){
    assert.ok(await jump.isVisible())
    const jb=await jump.boundingBox()
-   assert.ok(jb.y+jb.height<navBox.y+1,name+' deadline jump below first viewport')
+   if(width<650){
+    const report=await page.locator('.or-analysis-report').boundingBox()
+    const hero=await page.locator('.or-command-hero').boundingBox()
+    const dial=await page.locator('.or-hud-console-expanded .or-hud-svg').boundingBox()
+    assert.ok(report.y+report.height<=hero.y+1,name+' analytics must precede dial card')
+    assert.ok(Math.abs(dial.x+dial.width/2-hero.x-hero.width/2)<3,name+' dial must be centered')
+    assert.ok(Math.abs(dial.width-dial.height)<3,name+' dial must remain square')
+    assert.ok(dial.width>=Math.min(hero.width-24,400),name+' dial too small')
+   }else assert.ok(jb.y+jb.height<navBox.y+1,name+' deadline jump below first viewport')
    await jump.click()
    await page.waitForFunction(()=>{const r=document.getElementById('or-deadline-radar')?.getBoundingClientRect();return !!r&&r.top<window.innerHeight&&r.bottom>0})
   }else{
