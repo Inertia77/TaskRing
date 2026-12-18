@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {policyChange,serverScopeChange,routineChange,routineEqual,type GamePolicy,type GameRoutine} from '../src/features/orbit/gameConfigModel'
+import {policyChange,newPolicyChange,routineChange,routineEqual,type GamePolicy,type GameRoutine} from '../src/features/orbit/gameConfigModel'
 const policy:GamePolicy={game_key:'game',game_name:'Game',play_tier:2,story_focus:true,game_kind:'live_service',routine_policy:'deferred',limited_event_policy:'deferred',sort_order:2,effective_on:'2026-12-01',updated_at:'2026-12-01T00:00:00Z'}
 const routine:GameRoutine={game_key:'game',board:'daily',task_key:'stable-id',title:'task',note:'note',url:'https://example.com',enabled:true,lane:'must',unlock_hint:'unlock',sort_order:3,active_from:'2026-12-01',active_until:null}
 describe('ORBIT game configuration',()=>{
@@ -9,10 +9,10 @@ describe('ORBIT game configuration',()=>{
   expect(policyChange(policy,5).next).toMatchObject({routine_policy:'none',limited_event_policy:'none'})
   expect(()=>policyChange(policy,6)).toThrow();expect(()=>policyChange(policy,2)).toThrow()
  })
- it('changes only the region with CAS and preserves tier and identity',()=>{
-  expect(serverScopeChange({...policy,server_scope:'GLOBAL'},'CN')).toMatchObject({expected:{server_scope:'GLOBAL'},next:{server_scope:'CN',play_tier:2,game_key:'game'}})
-  expect(()=>serverScopeChange({...policy,server_scope:'CN'},'CN')).toThrow()
-  expect(()=>serverScopeChange({...policy,game_kind:'single_player'},'GLOBAL')).toThrow()
+ it('does not create a second game-level region when adding games',()=>{
+  const change=newPolicyChange([policy],{game_key:'new_game',game_name:'New Game',play_tier:3,game_kind:'live_service'},'2026-12-18')
+  expect(change.next).not.toHaveProperty('server_scope')
+  expect(change.next).toMatchObject({game_key:'new_game',play_tier:3,game_kind:'live_service'})
  })
  it('retains immutable keys, ordering and date boundaries when editing a routine',()=>{
   const next=routineChange(routine,{title:'updated',note:'note',url:'',enabled:false,lane:'optional'})
