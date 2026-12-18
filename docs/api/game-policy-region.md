@@ -1,7 +1,11 @@
-# Game policy region contract
+# Game region: GUCC single source of truth
 
-The authoritative field is public.game_play_policies.server_scope, nullable text with exactly CN (mainland China) or GLOBAL (international) as non-null values. Null means unconfirmed or not applicable. The API must not infer regions from language, historical records, or hard-coded game identities. Existing historical operations retain their recorded regions. New operations use the confirmed policy region; unknown regions require confirmation. Preserve authentication, RLS, ownership, and existing tiers.
+GUCC `public.game_play_policies.server_scope` is the **only persistent game-level region configuration**. Allowed values are `CN` (mainland China), `GLOBAL` (international), and `NULL` (unconfirmed/inapplicable). GUCC owns edits, validation, and reads.
 
-GUCC and TaskRing use separate databases. Authorized maintenance must compare both policies by game_key, update only the confirmed region and read both back. Report differences rather than silently choosing a side. Do not expose service credentials to a browser. TaskRing's configuration UI edits only its own authenticated policy; cross-project synchronization requires the authorized maintenance workflow.
+TaskRing `public.game_play_policies` keeps game tiers and task policy but **does not store a region**. Its game configuration does not offer region selection, and it must not maintain a synchronization job or a second region table. Ordinary routine and execution flows remain available if GUCC is offline.
 
-Production migrations are managed separately; this contract does not include personal region assignments or production data.
+New game operations receive an explicit `game_ops_tasks.server` value verified against GUCC and the official event source by the operator or AI. The creation UI never defaults to a guessed region and requires a verification acknowledgment. This event-specific historical value is retained even if GUCC's current game region changes.
+
+G00-A/B/C, redemption code, research, and Calendar-related workflows consult GUCC when a region matters. TaskRing owns task tiers, routines, operation facts, and execution. Google Calendar stores confirmed schedule facts, not a copy of game region configuration.
+
+After deploying a compatible frontend and operation-saving RPC, remove the redundant TaskRing `server_scope` column. Preserve Auth, RLS, owner isolation, tiers, routines, and all historical event regions. Do not expose private GUCC game policies through a public unauthenticated cross-project endpoint.

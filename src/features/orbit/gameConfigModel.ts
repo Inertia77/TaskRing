@@ -1,7 +1,5 @@
 import {canonicalConfig} from './configPatch'
-export type ServerScope='CN'|'GLOBAL'|null
-export const serverScopeLabel=(scope:ServerScope|undefined)=>scope==='CN'?'中国大陆服':scope==='GLOBAL'?'国际服':'未确认／不适用'
-export type GamePolicy={game_key:string;game_name:string;play_tier:number;story_focus:boolean;game_kind:string;routine_policy:string;limited_event_policy:string;sort_order:number;effective_on:string;updated_at?:string;server_scope?:ServerScope}
+export type GamePolicy={game_key:string;game_name:string;play_tier:number;story_focus:boolean;game_kind:string;routine_policy:string;limited_event_policy:string;sort_order:number;effective_on:string;updated_at?:string}
 export type GameRoutine={game_key:string;board:'daily'|'weekly';task_key:string;title:string;note:string|null;url:string|null;enabled:boolean;lane:string;unlock_hint:string|null;sort_order:number;active_from:string|null;active_until:string|null}
 export type GameConfig={policies:GamePolicy[];routines:{revision:number;rows:GameRoutine[]};operations:unknown[]}
 export type RoutineEdit={title:string;note:string;url:string;enabled:boolean;lane:string}
@@ -38,11 +36,6 @@ export function policyChange(before:GamePolicy,tier:number){
  const {game_key,game_name,story_focus,game_kind,sort_order,effective_on}=before
  return {op:'upsert',game_key,expected:before,next:{game_key,game_name,play_tier:tier,story_focus,game_kind,sort_order,effective_on,routine_policy:isRequiredRoutineTier(tier)?'required':tier===3&&game_kind==='live_service'?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred'}}
 }
-export function serverScopeChange(before:GamePolicy,scope:ServerScope){
- if(scope!==null&&scope!=='CN'&&scope!=='GLOBAL'||scope!==null&&before.game_kind!=='live_service'||(before.server_scope??null)===scope)throw new Error('无有效区服修改')
- const {game_key,game_name,play_tier,story_focus,game_kind,routine_policy,limited_event_policy,sort_order,effective_on}=before
- return {op:'upsert',game_key,expected:before,next:{game_key,game_name,play_tier,story_focus,game_kind,routine_policy,limited_event_policy,sort_order,effective_on,server_scope:scope}}
-}
 export function routineChange(before:GameRoutine,edit:RoutineEdit){
  const title=edit.title.trim(),note=edit.note.trim(),url=edit.url.trim()
  if(!title||title.length>180||note.length>2000||url.length>2000||typeof edit.enabled!=='boolean'||!routineLanes[before.board]?.includes(edit.lane))throw new Error('检查任务名称、备注与分组')
@@ -54,13 +47,13 @@ export function routineEqual(a:GameRoutine,b:ReturnType<typeof routineChange>){
  return canonicalConfig(routineChange(a,{title:a.title,note:a.note||'',url:a.url||'',enabled:a.enabled,lane:a.lane}))===canonicalConfig(b)
 }
 
-export type NewGame={game_key:string;game_name:string;play_tier:number;game_kind:'live_service'|'single_player';server_scope?:ServerScope}
+export type NewGame={game_key:string;game_name:string;play_tier:number;game_kind:'live_service'|'single_player'}
 export function newPolicyChange(policies:GamePolicy[],draft:NewGame,date:string){
  const key=draft.game_key.trim(),name=draft.game_name.trim(),tier=draft.play_tier,kind=draft.game_kind
  if(!/^[a-z][a-z0-9_]{1,39}$/.test(key)||!name||name.length>100||policies.some(p=>p.game_key===key||p.game_name===name)||!Object.hasOwn(tierLabels,tier)||!['live_service','single_player'].includes(kind))throw new Error('请检查游戏名称、唯一代码、等级及类型')
  const error=seatError(policies,key,tier);if(error)throw new Error(error)
  if(kind==='single_player'&&tier<=2)throw new Error('单机游戏请使用自由、观测或休眠等级')
- return {op:'upsert',game_key:key,expected:null,next:{game_key:key,game_name:name,play_tier:tier,game_kind:kind,story_focus:false,routine_policy:isRequiredRoutineTier(tier)?'required':tier===3&&kind==='live_service'?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred',sort_order:Math.max(0,...policies.map(p=>p.sort_order))+10,effective_on:date,server_scope:kind==='single_player'?null:draft.server_scope??null}}
+ return {op:'upsert',game_key:key,expected:null,next:{game_key:key,game_name:name,play_tier:tier,game_kind:kind,story_focus:false,routine_policy:isRequiredRoutineTier(tier)?'required':tier===3&&kind==='live_service'?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred',sort_order:Math.max(0,...policies.map(p=>p.sort_order))+10,effective_on:date}}
 }
 export function newRoutineChange(config:GameConfig,game:string,board:'daily'|'weekly',key:string,edit:RoutineEdit){
  if(!config.policies.some(p=>p.game_key===game&&p.play_tier!==5)||!/^orbit-[0-9a-f-]{36}$/.test(key)||config.routines.rows.some(r=>r.game_key===game&&r.board===board&&r.task_key===key))throw new Error('游戏或新任务 ID 无效')

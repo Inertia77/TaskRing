@@ -13,7 +13,7 @@ import {safeTaskUrl,taskLinks,type TaskLink} from './taskDetailsModel'
 import {chatLinkChange,validAiChatUrl,type ChatTarget,type ChatHistory} from './chatLinkModel'
 export {validAiChatUrl} from './chatLinkModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
-import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,serverScopeChange,type ServerScope,routineChange,routineEqual,newPolicyChange,newRoutineChange,type NewGame,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
+import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,newPolicyChange,newRoutineChange,type NewGame,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活' | '事业'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -401,19 +401,6 @@ export async function saveGameTier(uid:string,baseline:GamePolicy,tier:number){
  const verified=await loadGameConfig(uid),saved=verified.policies.find(p=>p.game_key===baseline.game_key)
  if(!saved||Object.entries(change.next).some(([key,value])=>saved[key as keyof GamePolicy]!==value))throw new Error('分级回读未确认，请重新读取')
  return verified
-}
-export async function saveGameServer(uid:string,baseline:GamePolicy,scope:ServerScope){
- const current=await loadGameConfig(uid)
- const match=current.policies.find(p=>p.game_key===baseline.game_key)
- if(!match||canonicalConfig(match)!==canonicalConfig(baseline))throw new Error('游戏策略已改变，请刷新')
- const change=serverScopeChange(baseline,scope)
- const workspace=await rpc<Workspace>('get_taskring_workspace_head')
- if(!workspace||!Number.isSafeInteger(workspace.config_revision))throw new Error('共享配置不可用')
- await owner(uid)
- await rpc('save_taskring_workspace_config_compact',{p_expected_revision:workspace.config_revision,p_configuration:workspace.configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[change],p_ops_changes:[]})
- const result=await loadGameConfig(uid),saved=result.policies.find(p=>p.game_key===baseline.game_key)
- if(!saved||Object.entries(change.next).some(([k,v])=>saved[k as keyof GamePolicy]!==v))throw new Error('区服回读未确认，请刷新核对')
- return result
 }
 export async function saveGameRoutine(uid:string,revision:number,baseline:GameRoutine,edit:RoutineEdit){
  const current=await loadGameConfig(uid)
