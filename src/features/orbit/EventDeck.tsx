@@ -3,6 +3,8 @@ import type {Action,OrbitData} from './orbitData'
 import {eventBands,eventBand,eventSummary,isEvent,sortEvents} from './eventDeckModel'
 import {tierColors,tierLabels} from './gameConfigModel'
 import {MasonryGrid} from './MasonryGrid'
+import {TaskDetails} from './TaskDetails'
+import {isExpiredLimited} from './orbitStats'
 import {GroupWindow} from './GroupWindow'
 type Props={data:OrbitData;confirmed:OrbitData;now:number;game:string;search:string;showDone:boolean;onGame:(v:string)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;matches:(a:Action)=>boolean;visible:(a:Action[])=>Action[];rows:(a:Action[])=>ReactNode}
 export function EventDeck(p:Props){
@@ -12,7 +14,8 @@ export function EventDeck(p:Props){
  const scope=(a:Action)=>isEvent(a)&&(!tier||a.tier===tier)&&(!p.game||a.game===p.game)
  const confirmed=p.confirmed.actions.filter(scope),stats=eventSummary(confirmed,p.now)
  const current=p.data.actions.filter(a=>scope(a)&&p.matches(a))
- const shown=sortEvents(p.visible(current),p.now)
+ const expired=sortEvents(current.filter(a=>isExpiredLimited(a,p.now)),p.now)
+ const shown=sortEvents(p.visible(current).filter(a=>!isExpiredLimited(a,p.now)),p.now)
  const games=p.data.games.filter(g=>g.play_tier<=4&&p.data.actions.some(a=>isEvent(a)&&a.game===g.game_key))
  const buckets=eventBands.map(b=>({...b,items:shown.filter(a=>eventBand(a,p.now)===b.key)}))
  const groups=mode==='deadline'?buckets.filter(b=>b.items.length).map(b=>({key:b.key,label:b.label,sub:b.en,items:b.items,band:b.key,tone:undefined})):games.map(g=>({key:g.game_key,label:g.game_name,sub:tierLabels[g.play_tier],items:shown.filter(a=>a.game===g.game_key),band:undefined,tone:tierColors[g.play_tier]})).filter(g=>g.items.length)
@@ -27,5 +30,6 @@ export function EventDeck(p:Props){
  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 已处理 {current.filter(a=>a.done).length} 完成 · {current.filter(a=>a.skipped).length} 不做</label><small>期限排序 · 无完成义务</small></div>
  {groups.length===0&&<p className="or-panel or-muted">当前范围暂无待处理活动。</p>}
  <MasonryGrid className="or-event-groups">{groups.map(g=><section key={g.key} className="or-panel or-event-group or-ops-card" data-band={g.band} style={g.tone?{borderLeftColor:g.tone}:undefined}><GroupWindow title={g.label} items={g.items} previewLimit={3} forceExpanded={!!p.search.trim()} header={<div className="or-event-group-heading"><div><small>{g.sub}</small><h3>{g.label}</h3></div><b>{g.items.length}</b>{g.items.some(a=>['critical','soon','week'].includes(eventBand(a,p.now)))&&<span className="or-deadline-card-count">临期</span>}</div>} renderItems={items=>mode==='deadline'?<div className="or-lane" data-state={g.band==='processed'?'processed':g.band==='blocked'?'blocked':'ready'}>{p.rows(items)}</div>:eventBands.map(b=>{const entries=items.filter(a=>eventBand(a,p.now)===b.key);return entries.length?<div className="or-lane" key={b.key} data-state={b.key==='processed'?'processed':b.key==='blocked'?'blocked':'ready'}><h4>{b.label} <small>{entries.length}</small></h4>{p.rows(entries)}</div>:null})}/></section>)}</MasonryGrid>
+ {expired.length>0&&<details className="or-panel or-expired-history"><summary>过期历史 · {expired.length} 项</summary>{expired.map(a=><div className="or-expired-history-row" key={a.id}><span>{a.title}<small>{p.data.games.find(g=>g.game_key===a.game)?.game_name} · 已过期</small></span><TaskDetails action={a} compact/></div>)}</details>}
  </div>
 }

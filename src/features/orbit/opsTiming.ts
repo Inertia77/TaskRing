@@ -1,8 +1,6 @@
-// Board eligibility uses the same JST civil-day contract as Classic.
-// Source timestamps are preserved separately for actionable deadline warnings.
+// Exact official timestamps take precedence; date-only boundaries are JST civil days.
 const DATE=/^\d{4}-\d{2}-\d{2}$/
 const TIMESTAMP=/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i
-const jstDay=(ms:number)=>new Date(ms+9*3600000).toISOString().slice(0,10)
 function validDate(s:string){
  if(!DATE.test(s))return false
  const ms=Date.parse(s+'T00:00:00Z')
@@ -20,17 +18,18 @@ function parseBoundary(instant:string|null,day:string|null,end:boolean):number|n
 }
 export type OpsTiming={open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string}
 export function resolveOpsTiming(o:OpsTiming,now:number,completed=false){
- const endInstant=o.claim_end_at||o.deadline_at||o.gameplay_end_at
+ const endInstant=o.claim_end_at||o.deadline_at
  const start=parseBoundary(o.open_at,o.open_date,false),end=parseBoundary(endInstant,o.deadline_date,true)
- const invalidBoundary=(start!==null&&!Number.isFinite(start))||(end!==null&&!Number.isFinite(end))||(start!==null&&end!==null&&end<start)||!!o.open_date&&!validDate(o.open_date)||!!o.deadline_date&&!validDate(o.deadline_date)
- const startDay=o.open_date||(start!==null&&Number.isFinite(start)?jstDay(start):null)
- const endDay=o.deadline_date||(end!==null&&Number.isFinite(end)?jstDay(end):null)
- const verified=o.verification==='CONFIRMED'&&!invalidBoundary&&!(startDay&&endDay&&endDay<startDay)
- const today=jstDay(now)
- const waiting=startDay?startDay>today:o.lifecycle_status==='UPCOMING'
- const state=completed?'done':!verified?'verify':waiting?'upcoming':endDay&&endDay<today?'expired':'ready'
- const timeHint=state==='ready'&&start!==null&&start>now?' · 今日稍后实际开放':state==='ready'&&end!==null&&end<now?' · 实际截止已过，仅补记完成':''
- return {state,openMs:verified&&start!==null?start:undefined,deadlineMs:verified&&end!==null?end:undefined,dateOnly:!endInstant&&!!o.deadline_date,timeHint}
+ const gameplay=parseBoundary(o.gameplay_end_at,null,true)
+ const invalidBoundary=[start,end,gameplay].some(x=>x!==null&&!Number.isFinite(x))||(start!==null&&end!==null&&end<start)||(gameplay!==null&&start!==null&&gameplay<start)||(gameplay!==null&&end!==null&&end<gameplay)||!!o.open_date&&!validDate(o.open_date)||!!o.deadline_date&&!validDate(o.deadline_date)
+ const verified=o.verification==='CONFIRMED'&&!invalidBoundary
+ const waiting=start!==null?start>now:o.lifecycle_status==='UPCOMING'
+ const expired=end!==null&&end<now
+ const claimUnknown=gameplay!==null&&gameplay<now&&end===null
+ const claimable=gameplay!==null&&gameplay<now&&end!==null&&!expired
+ const state:'done'|'verify'|'expired'|'upcoming'|'ready'=completed?'done':!verified?'verify':expired?'expired':waiting?'upcoming':claimUnknown?'verify':'ready'
+ const timeHint=state==='ready'&&claimable?' · 玩法已结束，可领取奖励':verified&&claimUnknown?' · 玩法已结束，领奖期限待核实':''
+ return {state,openMs:verified&&start!==null?start:undefined,deadlineMs:verified&&end!==null?end:undefined,dateOnly:!endInstant&&!!o.deadline_date,timeHint,claimable:verified&&claimable}
 }
 export function formatOpsDeadline(ms:number|undefined,dateOnly=false){
  if(ms===undefined||!Number.isFinite(ms))return '期限待确认'

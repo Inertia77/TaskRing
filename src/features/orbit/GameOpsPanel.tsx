@@ -6,7 +6,7 @@ import {dailyBundles,bundleComplete,bundleSkipped,bundleChanges,bundleTargets,ma
 import {MasonryGrid} from './MasonryGrid'
 import {EventDeck} from './EventDeck'
 import {GroupWindow} from './GroupWindow'
-import {gameProgress,limitedGroup,executionStats,processedStats} from './orbitStats'
+import {gameProgress,limitedGroup,isExpiredLimited,executionStats,processedStats} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
 import type {DeckPeriod} from './deckPrefs'
 type Props={phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;onSkipDaily?:(rows:Action[],skip:boolean)=>void;rows:(a:Action[])=>ReactNode}
@@ -39,7 +39,7 @@ export function GameOpsPanel(p:Props){
  const now=p.now??initialNow
  const stats=gameProgress(confirmedScope,now)
  const phaseMetric=(period:'daily'|'weekly')=>{const rows=confirmedScope.filter(a=>a.period===period);return phase==='free'?processedStats(rows):executionStats(rows)}
- const periodScope=scope.filter(a=>a.period===p.period)
+ const periodScope=scope.filter(a=>a.period===p.period&&!isExpiredLimited(a,now))
  const current=p.period==='daily'?matchingDailyRows(periodScope,p.matches):periodScope.filter(p.matches)
  const batch=dailyBundles(current.filter(a=>!a.optional)).filter(g=>!bundleComplete(g)&&bundleChanges(g,true).every(p.canAct)).flatMap(g=>bundleChanges(g,true))
  const batchCount=dailyBundles(batch).length

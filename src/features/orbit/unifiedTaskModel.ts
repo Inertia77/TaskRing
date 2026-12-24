@@ -3,7 +3,7 @@ import {domainLabel} from './domainLabel'
 import type {Action,OrbitData} from './orbitData'
 import type {StrategySummary} from './strategyModel'
 import {inDashboard} from './dashboardPhaseModel'
-import {actionableLimited} from './orbitStats'
+import {actionableLimited,isExpiredLimited} from './orbitStats'
 export type TaskSource='personal'|'study'|'game'|'event'|'ai'|'native'
 export type TaskState='pending'|'waiting'|'done'|'skipped'
 export type UnifiedEntry={key:string;title:string;source:TaskSource;state:TaskState;context:string;deadline?:number;obligation:'required'|'optional'|'independent';action?:Action;nativeId?:string}
@@ -15,8 +15,9 @@ export function unifiedTasks(data:OrbitData|undefined,summary:StrategySummary|un
  const aiIds=new Set((data?.workspace?.configuration.tasks||[]).filter(t=>t.enabled!==false&&t.ai_enabled===true&&(!t.days?.length||t.days.includes(weekday))).map(t=>t.id))
  for(const a of countingUnits(data?.actions||[])){
   if(a.aiCollab?!!data?.workspace&&(!a.definitionId||!aiIds.has(a.definitionId)):!inDashboard(a))continue
+  if(isExpiredLimited(a,now))continue
   const source:TaskSource=a.aiCollab?'ai':a.period==='sequence'?'study':a.period==='limited'?'event':a.domain==='游戏'?'game':'personal'
-  const waiting=a.disabled&&!a.development||a.period==='limited'&&!actionableLimited(a,now)
+  const waiting=a.period==='limited'?!actionableLimited(a,now):a.disabled&&!a.development
   const state:TaskState=a.done?'done':a.skipped?'skipped':waiting?'waiting':'pending'
   const name=data?.games.find(g=>g.game_key===a.game)?.game_name||domainLabel(a.domain)
   const cycle=a.period==='weekly'?'周常':a.period==='limited'?'活动':a.period==='sequence'?'今日学习':'日常'

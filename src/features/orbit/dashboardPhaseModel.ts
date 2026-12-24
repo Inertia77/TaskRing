@@ -1,5 +1,5 @@
 import type {Action,OrbitData} from './orbitData'
-import {actionableLimited,executionStats,processedStats,dueSoonActions} from './orbitStats'
+import {actionableLimited,limitedGroup,executionStats,processedStats,dueSoonActions} from './orbitStats'
 import {isSettled} from './limitedOutcome'
 export const inDashboard=(a:Action)=>!a.aiCollab&&(a.domain!=='游戏'||(a.tier!==undefined&&a.tier>=1&&a.tier<=4))
 export function phaseProgress(rows:Action[],optional:boolean,now:number){
@@ -9,7 +9,7 @@ export function phaseProgress(rows:Action[],optional:boolean,now:number){
  const weekly=(optional?processedStats:executionStats)(regular.filter(a=>a.period==='weekly'))
  const pending=scope.filter(a=>a.period==='limited'&&!isSettled(a))
  const ready=pending.filter(a=>actionableLimited(a,now))
- return {daily,weekly,limited:{ready:ready.length,waiting:pending.length-ready.length},dueSoon:dueSoonActions(pending,now)}
+ return {daily,weekly,limited:{ready:ready.length,waiting:pending.filter(a=>limitedGroup(a,now)==='blocked').length},dueSoon:dueSoonActions(pending,now)}
 }
 export function dashboardDecision(data:OrbitData,now:number){
  const required=data.actions.filter(a=>a.required&&!a.optional&&inDashboard(a))
