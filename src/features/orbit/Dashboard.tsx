@@ -8,7 +8,7 @@ import {ReportCell} from './ReportCell'
 import {domainLabel} from './domainLabel'
 import {Fragment,useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import type {Action,Domain,OrbitData} from './orbitData'
-import {gameProgress,processedStats,limitedDisplayState,dueSoonActions} from './orbitStats'
+import {gameProgress,processedStats,limitedDisplayState,isExpiredLimited,dueSoonActions} from './orbitStats'
 import {inDashboard,phaseProgress} from './dashboardPhaseModel'
 import {isSettled} from './limitedOutcome'
 import {tierLabels,tierDescriptions,tierFullLabel} from './gameConfigModel'
@@ -70,8 +70,8 @@ function AnalysisReport({data,now,onToday,onPhaseGame,historyUid,historyOnline,o
  const all=measure(regular),selected=measure(dimension==='game'?game:regular)
  const loads=rows.filter(r=>r.metrics[loadIndex].left>0).slice().sort((a,b)=>b.metrics[loadIndex].left-a.metrics[loadIndex].left)
  const loadTotal=selected[loadIndex].left,loadMax=Math.max(1,...loads.map(r=>r.metrics[loadIndex].left)),topThree=loads.slice(0,3).reduce((s,r)=>s+r.metrics[loadIndex].left,0)
- const limited=data.actions.filter(a=>inDashboard(a)&&a.domain==='游戏'&&a.period==='limited')
- const states=[{key:'ready',label:'可执行',tone:'#d2ad68'},{key:'upcoming',label:'未开放',tone:'#688baa'},{key:'verify',label:'待核验',tone:'#ac91c9'},{key:'expired',label:'已过期',tone:'#8593a0'},{key:'done',label:'已完成',tone:'#69b7a5'},{key:'skipped',label:'不做',tone:'#58677a'}]
+ const limited=data.actions.filter(a=>inDashboard(a)&&a.domain==='游戏'&&a.period==='limited'&&!isExpiredLimited(a,now))
+ const states=[{key:'ready',label:'可执行',tone:'#d2ad68'},{key:'upcoming',label:'未开放',tone:'#688baa'},{key:'verify',label:'待核验',tone:'#ac91c9'},{key:'done',label:'已完成',tone:'#69b7a5'},{key:'skipped',label:'不做',tone:'#58677a'}]
  const distribution=(items:Action[])=>states.map(s=>({...s,n:items.filter(a=>limitedDisplayState(a,now)===s.key).length}))
  const buckets=distribution(limited)
  const events=data.games.map(g=>({g,items:limited.filter(a=>a.game===g.game_key)})).filter(r=>r.items.length).map(r=>({...r,buckets:distribution(r.items),risk:dueSoonActions(r.items,now).length})).sort((a,b)=>b.risk-a.risk||b.buckets[0].n-a.buckets[0].n)

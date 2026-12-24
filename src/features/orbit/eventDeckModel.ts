@@ -1,6 +1,6 @@
 import type {Action,OrbitData} from './orbitData'
 import {actionableLimited,deadlineBand,dueSoonActions,limitedGroup} from './orbitStats'
-export const eventBands=[{key:'critical',label:'24小时内',en:'CRITICAL'},{key:'soon',label:'1–3天',en:'WARNING'},{key:'week',label:'3–7天',en:'APPROACHING'},{key:'later',label:'7天以上',en:'OPEN WINDOW'},{key:'unknown',label:'期限待核实',en:'UNKNOWN DEADLINE'},{key:'blocked',label:'未就绪',en:'STANDBY'},{key:'processed',label:'已处理',en:'ARCHIVE'}] as const
+export const eventBands=[{key:'critical',label:'24小时内',en:'CRITICAL'},{key:'soon',label:'1–3天',en:'WARNING'},{key:'week',label:'3–7天',en:'APPROACHING'},{key:'later',label:'7天以上',en:'OPEN WINDOW'},{key:'unknown',label:'期限待核实',en:'UNKNOWN DEADLINE'},{key:'blocked',label:'未就绪',en:'STANDBY'},{key:'processed',label:'已处理',en:'ARCHIVE'},{key:'expired',label:'过期历史',en:'EXPIRED'}] as const
 export type EventBand=typeof eventBands[number]['key']
 export const isEvent=(a:Action)=>a.domain==='游戏'&&a.period==='limited'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4
 export function eventBand(a:Action,now:number):EventBand{

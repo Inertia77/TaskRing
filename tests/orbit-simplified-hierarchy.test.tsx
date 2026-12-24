@@ -20,13 +20,13 @@ describe('simplified hierarchy',()=>{
  it('keeps actual activity eligibility distinct from user outcomes and counts',()=>{
   const event:Action={...base,period:'limited',optional:true,opsState:'ready',deadlineMs:now+2*HOUR}
   const cases:Action[]=[event,{...event,id:'later',openMs:now+HOUR},{...event,id:'expired',deadlineMs:now-1},{...event,id:'verify',opsState:'verify',disabled:true},{...event,id:'done',done:true},{...event,id:'skip',skipped:true}]
-  expect(cases.map(a=>limitedGroup(a,now))).toEqual(['ready','blocked','blocked','blocked','processed','processed'])
+  expect(cases.map(a=>limitedGroup(a,now))).toEqual(['ready','blocked','expired','blocked','processed','processed'])
   expect(cases.map(a=>limitedDisplayState(a,now))).toEqual(['ready','upcoming','expired','verify','done','skipped'])
   const stats=gameProgress([base,...cases],now)
   expect(stats.daily).toEqual({done:0,total:0})
   expect(stats.weekly).toEqual({done:0,total:1})
   expect(stats.limited).toBe(1)
-  expect(stats.blockedLimited).toBe(3)
+  expect(stats.blockedLimited).toBe(2)
   expect(stats.dueSoon.map(a=>a.id)).toEqual(['a'])
   expect(stats).not.toHaveProperty('all')
  })
