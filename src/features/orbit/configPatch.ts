@@ -1,3 +1,4 @@
+import {checkLinks} from './appLinks'
 import {primaryWeightPolicies,validatePrimaryWeights} from './primaryWeightModel'
 import {chatLinkChange,validAiChatUrl} from './chatLinkModel'
 import {developmentPolicies,nextDevelopmentWeek,validateDevelopmentPolicy} from './developmentPolicy'
@@ -32,6 +33,15 @@ export function applyConfigPatch(base:Config,input:unknown,today=new Date(Date.n
  for(const raw of input.operations){
   if(!object(raw))throw new Error('无效操作')
   switch(raw.type){
+   case 'appLinks':{
+    exact(raw,['type','links'])
+    const links=checkLinks(raw.links)
+    if(canonicalConfig(next.appLinks??[])!==canonicalConfig(links)){
+      changes.push({path:'appLinks',before:next.appLinks??[],after:links})
+      next.appLinks=links
+    }
+    break
+   }
    case 'chatLink':{exact(raw,['type','target','url']);if(!object(raw.target))throw new Error('缺少 Chat 目标');const t=raw.target;const url=text(raw.url,'url',2000);let row:Row,fieldName='ai_chat_url',path:string;
     if(t.kind==='task'){exact(t,['kind','id']);row=find(next.tasks,t.id);path='tasks/'+row.id}
     else if(t.kind==='fitness'){exact(t,['kind','id','day','section']);if(!Number.isInteger(t.day)||Number(t.day)<0||Number(t.day)>6)throw new Error('无效星期');const fitness=record(next.fitness),section=id(t.section);find(fitness.sections,section);row=find(record(record(fitness.days)[String(t.day)])[section],t.id);path='fitness/'+t.day+'/'+section+'/'+row.id}

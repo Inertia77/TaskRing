@@ -1,3 +1,4 @@
+import {AppLauncher} from './AppLauncher'
 import {OrbitGlyph} from './OrbitGlyph'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -297,6 +298,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {page==='developmentConfig'&&<DevelopmentConfig demo={demo} workspace={data?.workspace} disabled={!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
     {page==='studyConfig'&&<StudyConfig demo={demo} workspace={data?.workspace} disabled={demo||!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
     {page==='orbit'&&data&&confirmed&&!detailMode&&<CommandOverview data={confirmed} now={radarNow} pending={pending.length} dial={<StarDial data={confirmed} compact uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openDomain} onGame={quickFleet} onTime={()=>move('time',true)}/>} ai={<Dashboard aiOnly now={radarNow} data={confirmed} onToday={openDomain} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/>} urgent={radarItems} onOpen={p=>move(p,true)} onAiOpen={()=>{move('resources',true);setResourceMode('ai')}} onToday={openDomain} onGame={openPhaseGame} onDeadline={openDeadline} onDetails={()=>{setAnalysisView('structure');setDetailMode(true);requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}} chronicleStatus={chronicleStatus}/>}
+    {page==='orbit'&&data?.workspace&&confirmed&&!detailMode&&<AppLauncher key={userId} workspace={data.workspace} disabled={demo||!online||busy||!!query.isError} save={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
     {page==='orbit'&&data&&confirmed&&detailMode&&<>
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><button className="or-overview-return" onClick={()=>{setDetailMode(false);requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}}>‹ 今日总览</button><small>ORBIT INTELLIGENCE</small><button type="button" className="or-intel-radar-jump" onClick={openRadar}>七日预警 ↓</button></div>

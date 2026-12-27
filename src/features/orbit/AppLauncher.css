@@ -1,0 +1,14 @@
+.or-app .orbit-launch {margin-block:16px;padding:16px;min-width:0;grid-column:1/-1}
+.orbit-launch :is(header,footer,fieldset div,nav,a) {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.orbit-launch header {justify-content:space-between}
+.orbit-launch footer {justify-content:flex-end}
+.orbit-launch nav:not(:empty),.orbit-launch form {margin-top:14px}
+.orbit-launch :is(a,button,input) {color:inherit;background:rgba(110,180,210,.09);border:1px solid rgba(120,180,210,.26);border-radius:12px;padding:8px 12px;min-height:42px;box-sizing:border-box}
+.orbit-launch a {text-decoration:none;max-width:100%;flex-wrap:nowrap}
+.orbit-launch b {overflow-wrap:anywhere}
+.orbit-launch :is(a,button):hover {background:rgba(110,180,210,.21)}
+.orbit-launch a span {display:grid;place-items:center;background:rgba(100,185,210,.18)}
+.orbit-launch :is(a span,img) {width:36px;height:36px;border-radius:10px;flex:none;object-fit:contain}
+.orbit-launch fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));align-items:end;gap:10px;min-width:0;border:0;padding:12px 0;margin:12px 0}
+.orbit-launch label {font-size:13px;min-width:0}
+.orbit-launch input {display:block;width:100%;margin-top:6px;font-size:16px}
