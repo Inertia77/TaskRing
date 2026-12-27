@@ -11,17 +11,23 @@ function exact(o:Row,keys:string[]){if(Object.keys(o).some(k=>!keys.includes(k))
 function text(v:unknown,key:string,limit=500){if(typeof v!=='string'||v.length>limit||key==='title'&&!v.trim())throw new Error('无效字段：'+key);return v.trim()}
 function id(v:unknown){if(typeof v!=='string'||!v||v.length>180||['__proto__','prototype','constructor'].includes(v))throw new Error('无效 ID');return v}
 function find(a:unknown,v:unknown){const key=id(v),matches=arr(a).filter(x=>x.id===key);if(matches.length!==1)throw new Error('ID 不存在或重复：'+key);return matches[0]}
-function field(k:string,v:unknown){if(k==='enabled'||k==='optional'){if(typeof v!=='boolean')throw new Error(k+' 必须是布尔值');return v}const s=text(v,k,k==='url'?2000:k==='title'?180:1000);if(k==='url'&&s){let parsed:URL;try{parsed=new URL(s)}catch{throw new Error('链接格式错误')}if(!['http:','https:'].includes(parsed.protocol))throw new Error('只允许 HTTP/HTTPS 链接')}return s}
+function field(k:string,v:unknown,workflow=false){
+ if(workflow&&k==='note'){
+  if(typeof v!=='string'||!v.trim())throw new Error('Prompt 不能为空')
+  if(v.length>100000)throw new Error('Prompt 超过 100,000 字符')
+  return v
+ }
+ if(k==='enabled'||k==='optional'){if(typeof v!=='boolean')throw new Error(k+' 必须是布尔值');return v}const s=text(v,k,k==='url'?2000:k==='title'?180:1000);if(k==='url'&&s){let parsed:URL;try{parsed=new URL(s)}catch{throw new Error('链接格式错误')}if(!['http:','https:'].includes(parsed.protocol))throw new Error('只允许 HTTP/HTTPS 链接')}return s}
 export const PATCH_EXAMPLE={version:1,operations:[{type:'task',id:'现有任务ID',set:{title:'新标题',optional:false}}]}
 export function applyConfigPatch(base:Config,input:unknown,today=new Date(Date.now()+5*3600000).toISOString().slice(0,10)):{configuration:Config;changes:ConfigChange[]}{
  if(!object(input))throw new Error('必须是 JSON 对象')
  exact(input,['version','operations'])
  if(input.version!==1||!Array.isArray(input.operations)||input.operations.length<1||input.operations.length>100)throw new Error('需要 version: 1 和 1–100 条 operations')
  const next=JSON.parse(JSON.stringify(base)) as Row,changes:ConfigChange[]=[]
- function edit(row:Row,values:unknown,allowed:string[],path:string){
+ function edit(row:Row,values:unknown,allowed:string[],path:string,workflow=false){
   if(!object(values)||!Object.keys(values).length)throw new Error('缺少 set 字段')
   exact(values,allowed)
-  for(const [k,v] of Object.entries(values)){const after=field(k,v);if(row[k]!==after){changes.push({path:path+'/'+k,before:row[k]??null,after});row[k]=after}}
+  for(const [k,v] of Object.entries(values)){const after=field(k,v,workflow);if(row[k]!==after){changes.push({path:path+'/'+k,before:row[k]??null,after});row[k]=after}}
  }
  for(const raw of input.operations){
   if(!object(raw))throw new Error('无效操作')
@@ -36,7 +42,7 @@ export function applyConfigPatch(base:Config,input:unknown,today=new Date(Date.n
    case 'developmentPolicy':{exact(raw,['type','policy']);const p=validateDevelopmentPolicy(raw.policy);if(p.effectiveFrom!==nextDevelopmentWeek(today))throw Error('新规则只能从下一业务周一生效');const versions=developmentPolicies(next.developmentPolicies as Config['developmentPolicies']);const before=versions.find(x=>x.effectiveFrom===p.effectiveFrom);if(canonicalConfig(before)!==canonicalConfig(p)){next.developmentPolicies=versions.filter(x=>x.effectiveFrom!==p.effectiveFrom).concat(p).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));changes.push({path:'developmentPolicies/'+p.effectiveFrom,before:before??null,after:p})}break}
    case 'task':{exact(raw,['type','id','set']);const r=find(next.tasks,raw.id);edit(r,raw.set,['title','url','note','optional','enabled'],'tasks/'+r.id);break}
    case 'refGroup':{exact(raw,['type','id','set']);const r=find(next.refs,raw.id);edit(r,raw.set,['title','enabled'],'refs/'+r.id);break}
-   case 'refItem':{exact(raw,['type','groupId','id','set']);const g=find(next.refs,raw.groupId),r=find(g.items,raw.id);edit(r,raw.set,['title','url','note','enabled'],'refs/'+g.id+'/'+r.id);break}
+   case 'refItem':{exact(raw,['type','groupId','id','set']);const g=find(next.refs,raw.groupId),r=find(g.items,raw.id);edit(r,raw.set,['title','url','note','enabled'],'refs/'+g.id+'/'+r.id,String(r.id).startsWith('ref-ai-'));break}
    case 'moveRefItem':{
     exact(raw,['type','groupId','id','targetGroupId'])
     const from=find(next.refs,raw.groupId),to=find(next.refs,raw.targetGroupId),r=find(from.items,raw.id)
