@@ -65,7 +65,10 @@ export function ResourceLibrary({data,mode,onMode,onWorkflowEdit}:{data?:OrbitDa
  const links=allGroups.map(g=>({...g,items:(g.items||[]).filter(i=>i.enabled!==false&&!isWorkflow(i))})).filter(g=>g.items.length)
  const groups=links.map(g=>({...g,items:g.items.filter(i=>[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
  const workflowTask=(i:ResourceItem)=>data?.workspace?.configuration.tasks?.find(t=>'ref-ai-'+t.id===i.id)
- const workflowGroups=[{title:'游戏管理',items:workflows.filter(i=>/游戏数据库|公告导入|官方排期|兑换码/.test(i.title))},{title:'游戏研究与创作',items:workflows.filter(i=>/剧情|视频选题/.test(i.title))},{title:'学习与知识管理',items:workflows.filter(i=>/学习|Study/i.test(i.title))},{title:'系统维护',items:workflows.filter(i=>/SQL|资料链接|项目文档/.test(i.title))}]
+ const gameWorkflowIds=new Set(['ref-ai-custom-20261028-001','ref-ai-ai-workflow-g01','ref-ai-ai-workflow-g02','ref-ai-manual-2'])
+ const gameWorkflows=workflows.filter(i=>gameWorkflowIds.has(i.id)||/游戏数据库|公告导入|官方排期|兑换码/.test(i.title))
+ const remainingWorkflows=workflows.filter(i=>!gameWorkflows.includes(i))
+ const workflowGroups=[{title:'游戏管理',items:gameWorkflows},{title:'游戏研究与创作',items:remainingWorkflows.filter(i=>/剧情|视频选题/.test(i.title))},{title:'学习与知识管理',items:remainingWorkflows.filter(i=>/学习|Study/i.test(i.title))},{title:'系统维护',items:remainingWorkflows.filter(i=>/SQL|资料链接|项目文档/.test(i.title))}]
  const other=workflows.filter(i=>!workflowGroups.some(g=>g.items.includes(i)))
  const aiGroups=[...workflowGroups.slice(0,3),{title:'生活与情报管理',items:other},workflowGroups[3]].map(g=>({...g,items:g.items.filter(i=>[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
  const [aiCollapsed,setAiCollapsed]=useState<Record<string,boolean>>({})
