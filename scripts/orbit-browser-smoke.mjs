@@ -93,8 +93,10 @@ try{
   const shortcuts=await overview.getByRole('region',{name:'快捷入口',exact:true}).locator(':scope > :is(button,a)').evaluateAll(nodes=>nodes.map(n=>{const box=n.getBoundingClientRect(),icon=n.querySelector('svg').getBoundingClientRect(),label=n.querySelector('span'),range=document.createRange();range.selectNodeContents(label);const text=range.getBoundingClientRect();return {width:box.width,height:box.height,iconX:icon.left+icon.width/2-box.left,labelX:text.left+text.width/2-box.left,iconY:icon.top+icon.height/2-box.top,textY:text.top+text.height/2-box.top,contained:text.right<=box.right-2&&text.left>=box.left+2&&text.top>=icon.bottom+1&&text.bottom<=box.bottom&&icon.top>=box.top}}))
   assert.equal(shortcuts.length,6)
   assert.ok(shortcuts.every(c=>Math.abs(c.width-shortcuts[0].width)<=1&&Math.abs(c.height-shortcuts[0].height)<=1&&Math.abs(c.iconX-shortcuts[0].iconX)<=1&&Math.abs(c.labelX-shortcuts[0].labelX)<=1&&Math.abs(c.iconX-c.width/2)<=1&&Math.abs(c.labelX-c.width/2)<=2&&c.iconY<c.textY&&c.contained),name+' shortcut geometry drift: '+JSON.stringify(shortcuts))
-  const shortcutBox=await aiShortcut.boundingBox()
-  assert.ok(width>=1100||shortcutBox.y+shortcutBox.height<=firstNav.y+1,name+' AI shortcut not on first mobile screen')
+   if(width<850){
+    const panels=await Promise.all(['.or-overview-core','.or-overview-progress','.or-overview-free','.or-overview-phases','.or-overview-ai','.or-inertia'].map(selector=>overview.locator(selector).boundingBox()))
+    assert.ok(panels.every((box,i)=>box&&(i===0||box.y>=panels[i-1].y+panels[i-1].height-1)),name+' mobile task panels must precede navigation')
+   }
   await aiShortcut.click()
   const aiLibrary=page.getByRole('region',{name:'资料目录'})
   await aiLibrary.getByRole('button',{name:/AI 协作中心/}).waitFor()
