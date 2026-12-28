@@ -5,7 +5,18 @@
 .or-app .or-inertia .or-overview-shortcuts > :is(a,button) {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px;padding:6px 2px;font-size:12px;text-decoration:none;border-radius:12px;background:#7ea5d110;border:1px solid #8aadcd32;color:#d5e5f9}
 .or-app .or-inertia .or-overview-shortcuts > :is(a,button) .or-glyph {width:21px;height:21px;align-self:center}
 @media(min-width:850px){.or-overview>.or-inertia{grid-area:shortcuts;align-self:start}}
-@media(max-width:599px){.or-overview>.or-inertia{order:1}}
+@media(max-width:849px){
+.or-app .or-overview>.or-overview-core{order:0}
+.or-app .or-overview>.or-overview-progress{order:1}
+.or-app .or-overview>.or-overview-free{order:2}
+.or-app .or-overview>.or-overview-phases{order:3}
+.or-app .or-overview>.or-overview-ai{order:4}
+.or-app .or-overview>.or-inertia{order:5;padding:10px}
+.or-app .or-inertia h2{margin-bottom:8px}
+.or-app .or-inertia .or-overview-shortcuts > :is(a,button){min-height:52px;gap:3px;padding:4px 2px}
+.or-app .or-inertia .orbit-launch{margin-top:8px}
+.or-app .or-overview-core .or-overview-dial .or-hud-svg{max-width:220px}
+}
 .or-inertia .orbit-launch {margin-top:12px;border-top:1px solid #93adcf36;padding-top:5px}
 .or-inertia .orbit-launch header {display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#c1d3eb;min-height:40px}
 .or-app .orbit-launch header button {background:none;border:0;color:#aac1df;font-size:12px;min-height:40px;padding:0 4px}
