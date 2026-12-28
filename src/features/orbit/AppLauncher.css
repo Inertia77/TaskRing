@@ -1,14 +1,24 @@
-.or-app .orbit-launch {margin-block:16px;padding:16px;min-width:0;grid-column:1/-1}
-.orbit-launch :is(header,footer,fieldset div,nav,a) {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.orbit-launch header {justify-content:space-between}
-.orbit-launch footer {justify-content:flex-end}
-.orbit-launch nav:not(:empty),.orbit-launch form {margin-top:14px}
-.orbit-launch :is(a,button,input) {color:inherit;background:rgba(110,180,210,.09);border:1px solid rgba(120,180,210,.26);border-radius:12px;padding:8px 12px;min-height:42px;box-sizing:border-box}
-.orbit-launch a {text-decoration:none;max-width:100%;flex-wrap:nowrap}
-.orbit-launch b {overflow-wrap:anywhere}
-.orbit-launch :is(a,button):hover {background:rgba(110,180,210,.21)}
-.orbit-launch a span {display:grid;place-items:center;background:rgba(100,185,210,.18)}
-.orbit-launch :is(a span,img) {width:36px;height:36px;border-radius:10px;flex:none;object-fit:contain}
+ .or-app .or-inertia {min-width:0;padding:12px;container-type:inline-size}
+.or-app .or-inertia h2 {font-size:14px;letter-spacing:.09em;color:#e7cd95;margin:0 0 12px}
+.or-inertia h2 span {letter-spacing:.02em}
+.or-app .or-inertia .or-overview-shortcuts {grid-area:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.or-app .or-inertia .or-overview-shortcuts > :is(a,button) {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px;padding:6px 2px;font-size:12px;text-decoration:none;border-radius:12px;background:#7ea5d110;border:1px solid #8aadcd32;color:#d5e5f9}
+.or-app .or-inertia .or-overview-shortcuts > :is(a,button) .or-glyph {width:21px;height:21px;align-self:center}
+@media(min-width:850px){.or-overview>.or-inertia{grid-area:shortcuts;align-self:start}}
+@media(max-width:599px){.or-overview>.or-inertia{order:1}}
+.or-inertia .orbit-launch {margin-top:12px;border-top:1px solid #93adcf36;padding-top:5px}
+.or-inertia .orbit-launch header {display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#c1d3eb;min-height:40px}
+.or-app .orbit-launch header button {background:none;border:0;color:#aac1df;font-size:12px;min-height:40px;padding:0 4px}
+.or-app .orbit-launch nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px}
+@media(min-width:768px){@container(min-width:400px){.or-app .orbit-launch nav{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}}
+.or-app .orbit-launch nav > :is(a,button) {display:flex;align-items:center;flex-direction:column;gap:6px;background:none;border:0;min-width:0;padding:4px 0;border-radius:12px;color:#d6e6f9;text-decoration:none}
+.or-app .orbit-launch nav b {font-size:11px;line-height:1.35;font-weight:500;overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.orbit-launch nav span {display:grid;place-items:center;background:#89b5e817;font-size:22px}
+.orbit-launch nav :is(span,img) {width:clamp(38px,15cqi,48px);aspect-ratio:1;border-radius:12px;object-fit:contain;box-sizing:border-box}
+.orbit-launch nav button span {border:1px dashed #7391b5;color:#a8c0df;background:none}
+.or-app .or-inertia :is(a,button):hover {background:#89b5e825}
+.orbit-launch footer,.orbit-launch fieldset div {display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.orbit-launch form :is(button,input) {color:inherit;background:#75abda14;border:1px solid #779cbe55;border-radius:10px;padding:8px;min-height:42px;box-sizing:border-box}
 .orbit-launch fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));align-items:end;gap:10px;min-width:0;border:0;padding:12px 0;margin:12px 0}
 .orbit-launch label {font-size:13px;min-width:0}
 .orbit-launch input {display:block;width:100%;margin-top:6px;font-size:16px}

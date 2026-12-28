@@ -31,15 +31,20 @@ export function AppLauncher({workspace,disabled,save}:Props) {
       setEdit(null)
     } catch (e) {setError(e instanceof Error ? e.message : '保存失败，请重试')}
   }
-  return <section className="or-panel orbit-launch" aria-label="智能生态">
-    <header><strong>智能生态</strong>{!edit && <button type="button" disabled={disabled} onClick={()=>{
+  return <section className="orbit-launch" aria-label="智能生态">
+    <header><strong>智能生态</strong>{!edit && apps.length>0 && <button type="button" disabled={disabled} onClick={()=>{
       setError('')
       setEdit({base:workspace,rows:apps.length ? apps : [empty]})
-    }}>{apps.length ? '管理入口' : '＋ 添加应用'}</button>}</header>
+    }}>管理入口</button>}</header>
     {!edit && <nav aria-label="应用入口">{apps.map(app=>
       <a key={app.url} href={app.url} target="_blank" rel="noopener noreferrer">
         <Badge key={app.icon} app={app}/><b>{app.name}</b>
-      </a>)}</nav>}
+      </a>)}
+      <button type="button" aria-label="添加应用" disabled={disabled} onClick={()=>{
+        setError('')
+        setEdit({base:workspace,rows:[...apps,empty]})
+      }}><span aria-hidden="true">＋</span><b>添加</b></button>
+    </nav>}
     {edit && <form onSubmit={event=>{event.preventDefault();void submit()}}>
       <small>随账号同步。图标可留空，默认显示首字。请使用可信的 HTTPS 图片地址。</small>
       {edit.rows.map((row,i)=><fieldset key={i} disabled={disabled}>
