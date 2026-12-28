@@ -33,3 +33,11 @@
 .orbit-launch fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));align-items:end;gap:10px;min-width:0;border:0;padding:12px 0;margin:12px 0}
 .orbit-launch label {font-size:13px;min-width:0}
 .orbit-launch input {display:block;width:100%;margin-top:6px;font-size:16px}
+
+.or-app .or-resource-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.or-app .or-resource-toolbar a,.or-app .or-academy-workspace .or-workspace-head>a{color:#a2e2d3;display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-size:13px}
+.or-app .or-academy-workspace .or-workspace-head>a{white-space:nowrap}
+.or-app .or-resource-deck summary,.or-app .or-workspace>.or-panel>summary{cursor:pointer;padding:10px}
+.or-app .or-overview>.or-inertia{padding:6px}
+.or-app .or-overview>.or-inertia .or-overview-shortcuts>:is(a,button){flex-direction:row;min-height:44px;gap:4px}
+@media(max-width:359px){.or-app .or-overview>.or-inertia .or-overview-shortcuts>:is(a,button){font-size:11px}}
