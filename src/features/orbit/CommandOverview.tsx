@@ -28,8 +28,8 @@ export function CommandOverview({data,now,pending,dial,ai,urgent,onOpen,onToday,
  {domains.map(domain=>{const x=phaseProgress(personal.filter(a=>a.domain===domain),false,now);return <div className="or-telemetry-track" data-domain={domain} key={domain}><button className="or-home-ring-label" onClick={()=>onToday(domain,'daily')}>{domainLabel(domain)}</button>{meter(domainLabel(domain)+' 日常',x.daily,()=>onToday(domain,'daily'))}{meter(domainLabel(domain)+' 周常',x.weekly,()=>onToday(domain,'weekly'))}</div>})}</div>
  <div className="or-telemetry-wing" aria-label="游戏分级进度"><div className="or-telemetry-track-head"><span>游戏星域</span><span>日常</span><span>周常</span></div>
  {[1,2,3].map(t=>{const x=phaseProgress(games.filter(a=>a.tier===t),false,now);if(t===3&&!x.daily.total&&!x.weekly.total)return null;return <div className="or-telemetry-track" data-tier={t} key={t}><button className="or-home-ring-label" title={tierFullLabel(t)+' · '+tierDescriptions[t]} onClick={()=>onGame('required','daily',t)}>{t===3?'γ 专项':tierLabels[t]}</button>{meter(tierLabels[t]+(t===1?' 核心日常':t===2?' 次要日常':' 必要日常'),x.daily,()=>onGame('required','daily',t))}{meter(tierLabels[t]+' 周常',x.weekly,()=>onGame('required','weekly',t))}</div>})}</div></div></section>
- <section className="or-panel or-inertia" aria-label="快捷入口">
-   <div className="or-overview-shortcuts">
+ <section className="or-panel or-inertia" aria-label="任务快捷操作">
+   <div role="region" aria-label="快捷入口" className="or-overview-shortcuts">
      <button onClick={()=>onOpen('strategy')}><OrbitGlyph name="plan"/><span>计划</span></button>
      <button onClick={()=>onOpen('time')}><OrbitGlyph name="time"/><span>时间星环</span></button>
      <a href="https://inertia77.github.io/IAP/" target="_blank" rel="noopener noreferrer"><OrbitGlyph name="domains"/><span>IAP ↗</span></a>

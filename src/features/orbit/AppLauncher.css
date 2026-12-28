@@ -39,5 +39,5 @@
 .or-app .or-academy-workspace .or-workspace-head>a{white-space:nowrap}
 .or-app .or-resource-deck summary,.or-app .or-workspace>.or-panel>summary{cursor:pointer;padding:10px}
 .or-app .or-overview>.or-inertia{padding:6px}
-.or-app .or-overview>.or-inertia .or-overview-shortcuts>:is(a,button){flex-direction:row;min-height:44px;gap:4px}
+.or-app .or-overview>.or-inertia .or-overview-shortcuts>:is(a,button){min-height:52px;gap:4px}
 @media(max-width:359px){.or-app .or-overview>.or-inertia .or-overview-shortcuts>:is(a,button){font-size:11px}}
