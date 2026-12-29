@@ -28,6 +28,16 @@ export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseH
     )
   }
 
+  if(typeof window!=='undefined' && window.top!==window && new URLSearchParams(window.location.search).get('desk')==='games'){
+    try{
+      if(window.top!==window.parent || !['/GUCC/','/GUCC/index.html'].includes(window.parent.location.pathname))return null
+    }catch{return null}
+    if(!auth.session)return <main className="auth-page"><section className="auth-card">
+      <h1>游戏任务</h1><p>请先<a href={import.meta.env.BASE_URL+'#orbit/games'} target="_blank" rel="noopener noreferrer">登录 TaskRing</a>，再返回这里。</p>
+      <button onClick={()=>window.location.reload()}>重新连接</button>
+    </section></main>
+  }
+
   const venture=typeof window==='undefined'?null:new URLSearchParams(window.location.search).get('venture')
   if(venture==='creator'||venture==='economy'){
     if(window.top!==window){

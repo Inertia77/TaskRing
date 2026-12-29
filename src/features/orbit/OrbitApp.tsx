@@ -83,18 +83,19 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const controlOrigin=useRef<OrbitPage>('orbit')
   const [filter,setFilter]=useState<Domain|'全部'>('全部')
   const [personalOptionalOnly,setPersonalOptionalOnly]=useState(false)
+  const desk=typeof window!=='undefined'&&window.top!==window&&new URLSearchParams(window.location.search).get('desk')==='games'
   const [prefs]=useState(()=>readDeckPrefs(userId,demo))
-  const [tier,setTier]=useState(demo?prefs.tier:0)
-  const [gamePhase,setGamePhase]=useState<GamePhase>(demo?'tier':prefs.period==='limited'?'limited':'required')
-  const [gameByTier,setGameByTier]=useState<Record<number,string>>(prefs.gameByTier)
+  const [tier,setTier]=useState(!desk&&demo?prefs.tier:0)
+  const [gamePhase,setGamePhase]=useState<GamePhase>(desk?'free':demo?'tier':prefs.period==='limited'?'limited':'required')
+  const [gameByTier,setGameByTier]=useState<Record<number,string>>(desk?{}:prefs.gameByTier)
   const game=gameByTier[tier]||''
   const setGame=(value:string)=>setGameByTier(old=>({...old,[tier]:value}))
-  const [period,setPeriod]=useState<DeckPeriod>(prefs.period)
+  const [period,setPeriod]=useState<DeckPeriod>(desk?'daily':prefs.period)
   const [doneVisibility,setDoneVisibility]=useState(prefs.doneVisibility)
   const doneSurface=page==='games'?'games':'orbit'
   const showDone=doneVisibility[doneSurface]
   const setShowDone=(value:boolean)=>setDoneVisibility(old=>({...old,[doneSurface]:value}))
-  useEffect(()=>{if(!demo)saveDeckPrefs(userId,{tier,gameByTier,period,doneVisibility,compact:false})},[userId,demo,tier,gameByTier,period,doneVisibility])
+  useEffect(()=>{if(!desk&&!demo)saveDeckPrefs(userId,{tier,gameByTier,period,doneVisibility,compact:false})},[desk,userId,demo,tier,gameByTier,period,doneVisibility])
   const [sample,setSample]=useState(demoOrbit)
   const [radarNow,setRadarNow]=useState(()=>Date.now())
   useEffect(()=>{const refresh=()=>setRadarNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',refresh)}},[])
@@ -280,9 +281,11 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     return()=>window.clearTimeout(timer)
   },[receiptId,showReceipt,receiptPending,receiptHover,receiptFocus])
 
-  return <div className="or-app" data-orbit-surface={page}><header className="or-header"><div className="or-celestial-brand"><span className="or-brand-symbol" aria-hidden="true"><OrbitGlyph name="orbit"/></span><div><small title={'应用版本 '+appRelease}>TASKRING // ORBIT 07</small>{!demo&&<button type="button" onClick={()=>move('settings',true)} aria-label="系统设置与应用更新" style={{display:'block',fontSize:'10px',padding:'2px 4px',marginTop:'2px',lineHeight:1.2}}>版本 {appRelease.slice(0,7)} · {appUpdate?'有更新':'设置'}</button>}<h1>{page==='orbit'?'星环指挥中心':page==='economy'?'经济战略':page==='personal'?'个人星域':page==='creative'?'创作事业':page==='study'?'双轨学习':page==='terminal'?'工具终端':page==='today'||page==='plan'?'个人行动':page==='games'?'游戏星域':page==='resources'?'资料库':page==='time'?'时间星环':page==='strategy'?'计划':page==='control'?'管理终端':page==='aiConfig'?'AI 周期任务':page==='studyConfig'?'双轨学习管理':page==='developmentConfig'?'发展轨道配置':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='chronicle'?'星轨档案':page==='history'?'执行历史':page==='governance'?'数据治理':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move(appUpdate?'settings':'control',true)} aria-label={appUpdate?'系统设置':'管理终端'} title={appUpdate?'有新版本，进入设置更新':'打开管理终端'}>{appUpdate?'更新':'管理'}</button>}</div></header>
+  return <div className="or-app" data-orbit-surface={page}>
+    {desk&&page==='games'&&<style>{'.or-app>.or-header,.or-app>.or-nav{display:none!important}'}</style>}
+    <header className="or-header"><div className="or-celestial-brand"><span className="or-brand-symbol" aria-hidden="true"><OrbitGlyph name="orbit"/></span><div><small title={'应用版本 '+appRelease}>TASKRING // ORBIT 07</small>{!demo&&<button type="button" onClick={()=>move('settings',true)} aria-label="系统设置与应用更新" style={{display:'block',fontSize:'10px',padding:'2px 4px',marginTop:'2px',lineHeight:1.2}}>版本 {appRelease.slice(0,7)} · {appUpdate?'有更新':'设置'}</button>}<h1>{page==='orbit'?'星环指挥中心':page==='economy'?'经济战略':page==='personal'?'个人星域':page==='creative'?'创作事业':page==='study'?'双轨学习':page==='terminal'?'工具终端':page==='today'||page==='plan'?'个人行动':page==='games'?'游戏星域':page==='resources'?'资料库':page==='time'?'时间星环':page==='strategy'?'计划':page==='control'?'管理终端':page==='aiConfig'?'AI 周期任务':page==='studyConfig'?'双轨学习管理':page==='developmentConfig'?'发展轨道配置':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='chronicle'?'星轨档案':page==='history'?'执行历史':page==='governance'?'数据治理':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move(appUpdate?'settings':'control',true)} aria-label={appUpdate?'系统设置':'管理终端'} title={appUpdate?'有新版本，进入设置更新':'打开管理终端'}>{appUpdate?'更新':'管理'}</button>}</div></header>
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':quickWrites.length?'同步中 · '+quickWrites.length+' 项':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span className="or-status-tail">{data?.date||''} · JST</span></div>
-    {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
+    {!desk&&page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
     {!demo&&query.isError&&<p className="or-error">无法读取工作区。{query.data?'当前显示上次读取的快照，写入已禁用。':''} {workspaceError(query.error)}</p>}
     <DailyRingMoment uid={userId} date={confirmed?.date||''} eligible={fullRingEligible&&!pending.length&&!quickWrites.length&&chronicleStatus==='saved'}/>
     {confirmed&&<RankMoment uid={userId} date={confirmed.date} rank={ascensionProgress(confirmed).rank} eligible={fullRingEligible&&!pending.length&&!quickWrites.length&&chronicleStatus==='saved'}/>}
