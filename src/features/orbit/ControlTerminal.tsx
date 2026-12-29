@@ -13,7 +13,7 @@ const groups:{label:string;modules:Module[]}[]=[
   {page:'manage',icon:'task',title:'个人任务',description:'循环任务 · 新增、编辑、启停',tag:'TASKS'},
   {page:'aiConfig',icon:'config',title:'AI 周期任务',description:'排期与执行 · 按需工作流见 IAP',tag:'AI'},
   {page:'gameConfig',icon:'games',title:'游戏管理',description:'游戏分级 · 常规与限时日期',tag:'GAMES'},
-  {page:'developmentConfig',icon:'economy',title:'发展轨道',description:'运动与事业 · 周期、时长、配额、启停',tag:'DEVELOPMENT'},
+  {page:'developmentConfig',icon:'economy',title:'发展轨道',description:'运动与事业目标 · 周期、时长、配额',tag:'DEVELOPMENT'},
   {page:'config',icon:'library',title:'高级配置',description:'旧资料维护 · JSON 补丁',tag:'LIBRARY'},
   {page:'projects',icon:'project',title:'项目与单次任务',description:'前往计划中心 · 项目、单次任务管理',tag:'PROJECTS'}]},
  {label:'执行与系统',modules:[
@@ -21,7 +21,7 @@ const groups:{label:string;modules:Module[]}[]=[
   {page:'time',icon:'time',title:'时间账本',description:'补记、修正、删除记录',tag:'TIME'},
   {page:'history',icon:'history',title:'执行历史',description:'历史记录 · 可恢复操作',tag:'HISTORY'},
   {page:'governance',icon:'config',title:'数据治理',description:'配置版本 · 历史对比 · 备份',tag:'DATA'},
-  {page:'settings',icon:'settings',title:'系统设置',description:'账户、同步、应用更新',tag:'SYSTEM'}]}
+  {page:'settings',icon:'settings',title:'系统设置',description:'账户、同步、应用更新、旧版入口',tag:'SYSTEM'}]}
 ]
 const modules=groups.flatMap(g=>g.modules)
 export const isControlPage=(page:OrbitPage)=>page==='control'||page==='studyConfig'||modules.some(m=>m.page===page)||page==='newTask'||page==='newProject'
@@ -34,7 +34,18 @@ export function ControlHome({data,demo,online,failed,open,newTask}:{data?:OrbitD
  const q=term.trim().toLowerCase()
  const list=modules.filter(m=>[m.title,m.description,m.tag].join(' ').toLowerCase().includes(q))
  const counts=[{label:'个人循环定义',value:cfg?.tasks?.filter(t=>!t.ai_enabled).length},{label:'AI 协作定义',value:cfg?.tasks?.filter(t=>t.ai_enabled).length},{label:'游戏策略',value:data?.games.length},{label:'可见资料',value:data?.refs?.reduce((n,g)=>n+(g.items||[]).filter(i=>i.enabled!==false).length,0)}]
- return <section className="or-control-home" aria-label="管理总览"><div className="or-control-hero"><div><small>WORKSPACE ADMINISTRATION</small><h2>共享工作区</h2><p>管理任务、执行记录和系统设置。</p></div><div className="or-control-sync" data-state={demo?'demo':!online||failed?'offline':'online'}><b>{demo?'演示 · 不写云端':!online?'离线':failed?'读取异常':cfg?'共享配置已读取':'等待读取'}</b><span>配置版本 {data?.workspace?.config_revision??'—'} · JST</span></div></div><div className="or-control-metrics">{counts.map(c=><div key={c.label}><small>{c.label}</small><strong>{c.value??'—'}</strong></div>)}</div><div className="or-control-search"><input type="search" aria-label="搜索管理功能" placeholder="搜索管理功能…" value={term} onChange={e=>setTerm(e.target.value)}/><button disabled={!demo&&(!online||failed||!cfg)} onClick={newTask}>＋ 循环任务</button></div><div className="or-control-catalog">{groups.map(g=>({label:g.label,modules:g.modules.filter(m=>list.includes(m))})).filter(g=>g.modules.length>0).map(g=><section className="or-control-catalog-group" key={g.label} aria-label={g.label}><h3>{g.label}<small>{g.modules.length} 项</small></h3><div className="or-control-modules">{g.modules.map(m=><button className="or-control-module" key={m.page} onClick={()=>open(m.page)}><OrbitGlyph name={m.icon}/><div><small>{m.tag}</small><strong>{m.title}</strong><span>{m.description}</span></div><span aria-hidden="true">›</span></button>)}</div></section>)}</div>{!list.length&&<p>没有匹配功能。</p>}<div className="or-control-note"><strong>数据治理</strong><p>正式保存通过现有 Supabase 接口。共享配置带版本校验；备份及历史版本集中在数据治理，恢复保留 Classic 入口。新增游戏仅维护 TaskRing；新增限时活动仅维护 TaskRing，双轨学习由 ACADEMY 管理。</p><a href="https://inertia77.github.io/task-ring/">Classic 备用端 ↗</a></div></section>
+ return <section className="or-control-home" aria-label="管理总览"><div className="or-control-hero"><div><small>WORKSPACE ADMINISTRATION</small><h2>共享工作区</h2><p>管理任务、执行记录和系统设置。</p></div><div className="or-control-sync" data-state={demo?'demo':!online||failed?'offline':'online'}><b>{demo?'演示 · 不写云端':!online?'离线':failed?'读取异常':cfg?'共享配置已读取':'等待读取'}</b><span>配置版本 {data?.workspace?.config_revision??'—'} · JST</span></div></div><div className="or-control-metrics">{counts.map(c=><div key={c.label}><small>{c.label}</small><strong>{c.value??'—'}</strong></div>)}</div><div className="or-control-search"><input type="search" aria-label="搜索管理功能" placeholder="搜索管理功能…" value={term} onChange={e=>setTerm(e.target.value)}/><button disabled={!demo&&(!online||failed||!cfg)} onClick={newTask}>＋ 循环任务</button></div><div className="or-control-catalog">{groups.map(g=>({label:g.label,modules:g.modules.filter(m=>list.includes(m))})).filter(g=>g.modules.length>0).map(g=><section className="or-control-catalog-group" key={g.label} aria-label={g.label}><h3>{g.label}<small>{g.modules.length} 项</small></h3><div className="or-control-modules">{g.modules.map(m=><button className="or-control-module" key={m.page} onClick={()=>open(m.page)}><OrbitGlyph name={m.icon}/><div><small>{m.tag}</small><strong>{m.title}</strong><span>{m.description}</span></div><span aria-hidden="true">›</span></button>)}</div></section>)}</div>{!list.length&&<p>没有匹配功能。</p>}<section className="or-control-note" aria-label="应用分工">
+   <strong>记录完成情况</strong>
+   <p>在对应应用记录，回到星环查看进度。目标和配额在「发展轨道」调整。</p>
+   <div className="or-app-links">
+     <a href="https://inertia77.github.io/ACADEMY/">双轨学习 · ACADEMY ↗</a>
+     <a href="https://inertia77.github.io/VITALIS/#log">运动 · VITALIS ↗</a>
+     <a href="https://inertia77.github.io/GUCC/studio.html#venture">创作 · GUCC ↗</a>
+     <a href="https://inertia77.github.io/OIKOS/#career">经济 · OIKOS ↗</a>
+     <a href="https://inertia77.github.io/GUCC/">游戏任务 · GUCC ↗</a>
+   </div>
+   <p>备份和恢复见「数据治理」，旧版入口见「系统设置」。</p>
+ </section></section>
 }
 type StudyTrack='LANGUAGE'|'KNOWLEDGE'
 type StudyItem=NonNullable<Workspace['configuration']['sequences']>[string]['items'][number]
