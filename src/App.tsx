@@ -20,9 +20,9 @@ export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseH
     return (
       <main className="auth-page">
         <section className="auth-card" aria-live="polite">
-          <p className="eyebrow">Session</p>
+          <p className="eyebrow">星环指挥中心</p>
           <h1>TaskRing ORBIT</h1>
-          <p className="system-status">Restoring session…</p>
+          <p className="system-status">正在恢复登录状态…</p>
         </section>
       </main>
     )

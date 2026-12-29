@@ -119,6 +119,26 @@ p {
   font-weight: 650;
 }
 
+.orbit-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: #344c65;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.orbit-login-brand ~ h1 {
+  font-size: clamp(1.5rem, 7vw, 2.75rem);
+}
+
+.orbit-login-brand ~ .system-status {
+  margin: 12px 0 24px;
+  font-size: 1rem;
+}
+
 .auth-form {
   display: grid;
   gap: var(--space-4);
@@ -132,6 +152,8 @@ p {
 }
 
 .auth-form input {
+  min-width: 0;
+  font-size: 1rem;
   width: 100%;
   min-height: 46px;
   padding: 11px 14px;
