@@ -24,3 +24,8 @@
   color:#abf1df;background:#183a42;border:1px solid #37736e;
   font-size:14px;font-weight:650;text-decoration:none;
 }
+@media (max-width: 420px){
+  .or-app .or-secondary-tools .or-creator-launch-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
