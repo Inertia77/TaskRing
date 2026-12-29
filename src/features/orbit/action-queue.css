@@ -1,0 +1,16 @@
+.or-app .or-action-queue{grid-column:1/-1;min-width:0;width:100%}
+.or-app .or-queue-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.or-app .or-queue-counts button{--tone:#81dac8;display:grid;gap:3px;justify-items:start;min-width:0;min-height:58px;padding:8px;border:1px solid #31485d;border-radius:10px;background:#102132;color:#c3d5e6;text-align:left;font-size:12px;line-height:1.4}
+.or-app .or-queue-counts button:nth-child(2){--tone:#92bdf6}
+.or-app .or-queue-counts button:last-child{--tone:#c1aafa}
+.or-app .or-queue-counts button[aria-expanded=true]{border-color:var(--tone);background:#1b3046}
+.or-app .or-queue-counts strong{font-size:15px;color:var(--tone);font-variant-numeric:tabular-nums}
+.or-app .or-queue-counts span:after{content:' ﹀';font-size:9px}
+.or-app .or-queue-counts [aria-expanded=true] span:after{content:' ︿'}
+.or-app .or-queue-entries{margin-top:6px;max-height:min(38vh,320px);overflow:auto}
+.or-app .or-queue-entries p{font-size:12px;color:#b6c9dc;line-height:1.6;margin:8px 0}
+.or-app .or-queue-entries button{display:grid;gap:3px;width:100%;min-height:44px;border:0;border-bottom:1px solid #31465a;border-radius:0;text-align:left;padding:9px 6px;background:transparent;color:#ebf3ff;font-size:14px;overflow-wrap:anywhere}
+.or-app .or-queue-entries button:hover{background:#1b3146}
+.or-app .or-queue-entries small{color:#9cb6cf;font-size:12px}
+.or-app button.or-analysis-kpi{width:100%;text-align:left;cursor:pointer}
+.or-app .or-overview-core .or-overview-status strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
