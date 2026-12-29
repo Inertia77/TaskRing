@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {phaseProgress,dashboardDecision} from '../src/features/orbit/dashboardPhaseModel'
+import {phaseProgress,dashboardDecision,dashboardQueue} from '../src/features/orbit/dashboardPhaseModel'
 import type {Action,OrbitData} from '../src/features/orbit/orbitData'
 const now=Date.parse('2026-12-06T15:00:00+09:00')
 const a=(id:string,patch:Partial<Action>={}):Action=>({id,title:id,domain:'游戏',period:'daily',required:true,optional:false,done:false,tier:1,...patch})
@@ -15,4 +15,15 @@ describe('dashboard phases',()=>{
   expect(dashboardDecision({...data,date:'2026-12-07'},now).kind).toBe('clear')
   expect(dashboardDecision(data,now).necessary.weekly.total).toBe(1)
  })
+})
+
+it('keeps weekly work outside the daily recommendation and exposes nested extras once',()=>{
+ const actions=[a('week',{period:'weekly'}),a('event',{period:'limited'}),a('base',{game:'demo',lane:'must',done:true}),a('extra',{game:'demo',lane:'optional'}),a('skipped',{period:'weekly',optional:true,skipped:true}),a('language',{domain:'成长',period:'sequence',done:true})]
+ const q=dashboardQueue(actions)
+ expect(q.daily).toHaveLength(0)
+ expect(q.weekly.map(x=>x.id)).toEqual(['week'])
+ expect(q.optional).toHaveLength(0)
+ expect(q.extras.map(x=>x.id)).toEqual(['extra'])
+ const data={actions,games:[],revision:0,date:'2026-12-06'}
+ expect(dashboardDecision(data,now)).toMatchObject({games:0,kind:'weekly-games'})
 })

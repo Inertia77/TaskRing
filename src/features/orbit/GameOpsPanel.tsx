@@ -95,7 +95,7 @@ export function GameOpsPanel(p:Props){
     const day=bundles.filter(b=>b.game===g.game_key)
     const week=weekRows.filter(a=>a.game===g.game_key)
     if(!day.length&&!week.length)return null
-    const dayBlock=day.length>0&&<div className="or-lane"><h4>日常</h4>{day.map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} onSkip={p.onSkipDaily} forceExpanded={hasSearch}/>)}</div>
+    const dayBlock=day.length>0&&<div className="or-lane"><h4>日常</h4>{day.map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} onSkip={p.onSkipDaily} forceExpanded={hasSearch||!!selected}/>)}</div>
     const weekBlock=week.length>0&&<div className="or-lane"><h4>周常</h4>{p.rows(week)}</div>
     return <section className="or-panel or-fleet-card or-ops-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key}>
      <div className="or-ops-card-head"><h3>{g.game_name}</h3></div>
