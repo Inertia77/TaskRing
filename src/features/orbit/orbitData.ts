@@ -131,7 +131,7 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops)
   const restDates=Object.entries(state.state_meta||{}).filter(([k,v])=>k.includes('_orbit_recovery_')&&v.value==='1').map(([k])=>k.slice(-10))
   result.primaryWeightPolicy=primaryWeightsForDate(result.date,head.configuration.primaryWeightPolicies)
-  result.development=developmentProgress(result.logs||[],result.date,restDates,head.configuration.developmentPolicies)
+  result.development=developmentProgress(result.logs||[],result.date,restDates,head.configuration.developmentPolicies,state.state_meta)
   result.actions.push(...developmentActions(result.development,result.date))
   for(const a of result.actions)a.configRevision=head.config_revision
   return {...result,workspace:head}

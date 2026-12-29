@@ -10,3 +10,20 @@ describe('development commitments',()=>{
  it('credits explicit substantive result without requiring artificial time; rest is exemption',()=>{const date='2026-12-14',p=developmentProgress([log(date,'creator','创作成果｜完成脚本初稿',5)],date,[date]);expect(p.ventureDone).toBe(true);expect(p.exerciseRequired).toBe(false);expect(p.exerciseDone).toBe(false);expect(p.exerciseTarget).toBe(4)})
  it('requires four distinct days and separate coverage across fields',()=>{const rows=[log('2026-12-14','creator','创作推进｜脚本',20),log('2026-12-16','creator','创作推进｜选题',20),log('2026-12-18','economy','经济推进｜需求',20),log('2026-12-19','creator','创作推进｜剪辑',20)];expect(developmentProgress(rows,'2026-12-20').ventureWeekDone).toBe(true);expect(developmentProgress(rows.slice(0,3),'2026-12-20').ventureWeekDone).toBe(false)})
 })
+
+it('uses a daily training total once, preserving longer timers, rest and week boundaries',()=>{
+ const day='2026-12-15',key='taskring_github_v2_2026-12-14_vitalis_minutes_'
+ const meta={
+  [key+day]:{value:'1',minutes:15},
+  [key+'2026-12-14']:{value:'1',minutes:18},
+  [key+'2026-12-16']:{value:'1',minutes:30},
+ }
+ const progress=(minutes:number)=>developmentProgress([log(day,'body','运动｜力量',minutes)],day,[],undefined,meta)
+ expect(progress(10).exerciseSeconds).toBe(900)
+ expect(progress(20).exerciseSeconds).toBe(1200)
+ expect(progress(15).exerciseDays).toBe(2)
+ expect(developmentProgress([],'2026-12-21',[],undefined,meta).exerciseDays).toBe(0)
+ meta[key+day]={value:'0',minutes:0}
+ expect(progress(10).exerciseDone).toBe(false)
+ expect(developmentProgress([],day,[day],undefined,meta).exerciseRest).toBe(true)
+})
