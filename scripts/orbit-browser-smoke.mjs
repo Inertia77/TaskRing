@@ -78,7 +78,7 @@ try{
   assert.ok(await deadlinePreview.getByRole('button',{name:'活动列表 ›',exact:true}).isVisible())
   assert.equal(await deadlinePreview.locator('.or-phase-line').count(),0)
   assert.ok(await overview.getByRole('button',{name:'查看今日行动',exact:true}).isVisible())
-  const freeOverview=overview.getByRole('region',{name:'自由航行概览'})
+  const freeOverview=overview.getByRole('region',{name:'可选行动概览'})
   assert.ok(await freeOverview.isVisible())
   assert.equal(await freeOverview.locator('.or-telemetry-meter').count(),4)
   assert.ok(await freeOverview.locator('.or-telemetry-meter svg circle').count()>=8)
@@ -317,7 +317,7 @@ try{
   const eventHeights=await page.locator('.or-task-wrap[data-limited=true]').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height))
   assert.ok(eventHeights.length>=2&&eventHeights.every(h=>Math.abs(h-66)<=1),name+' inconsistent event card heights: '+JSON.stringify(eventHeights))
   await page.screenshot({path:'orbit-browser-results/'+name+'-compact-limited-controls.png'})
-  await page.getByRole('group',{name:'作战阶段'}).getByRole('button',{name:/主轨行动/}).click()
+  await page.getByRole('group',{name:'作战阶段'}).getByRole('button',{name:/按周期/}).click()
   assert.equal(await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:/^限时/}).count(),0)
   await page.getByRole('group',{name:'游戏分级'}).getByRole('button',{name:'α 核心'}).click()
   await page.getByRole('button',{name:'星环',exact:true}).click()
@@ -335,7 +335,7 @@ try{
   const fleet=page.getByRole('dialog',{name:'游戏星图明细'})
   assert.ok(await fleet.isVisible())
   assert.ok(await fleet.locator('.or-telemetry-planet').count()>0)
-  await fleet.getByRole('button',{name:'Ⅱ 自由航行'}).click()
+  await fleet.getByRole('button',{name:'Ⅱ 可选行动'}).click()
   assert.ok(await fleet.locator('.or-telemetry-planet').count()>0)
   assert.ok(await fleet.locator('.or-intel-fleet-remaining').count()>0)
   await page.screenshot({path:'orbit-browser-results/'+name+'-fleet-atlas.png'})
@@ -577,7 +577,7 @@ try{
   if(width>=1200){
    // Mixed-height weekly fleet: a fourth card must use the shortest column,
    // not wait until the long first card finishes. Repeat after collapsing it.
-   await page.getByRole('group',{name:'作战阶段'}).getByRole('button',{name:/主轨行动/}).click()
+   await page.getByRole('group',{name:'作战阶段'}).getByRole('button',{name:/按周期/}).click()
    await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'周常',exact:true}).click()
    const grid=page.locator('.or-game-groups')
    const assertPacked=async()=>{
@@ -632,10 +632,10 @@ try{
   assert.equal(await tiers.getByRole('button',{name:'δ 观测'}).getAttribute('aria-pressed'),'true')
   {
    const phases=page.getByRole('group',{name:'作战阶段'})
-   await phases.getByRole('button',{name:/自由航行/}).click()
+   await phases.getByRole('button',{name:/按游戏/}).click()
    assert.equal(await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:/^限时/}).count(),0)
    assert.equal(await page.locator('.or-bulk').count(),0)
-   assert.equal(await page.getByRole('checkbox',{name:'本周不做',exact:true}).count(),0)
+   assert.ok(await page.locator('.or-ops-card').filter({hasText:'日常'}).filter({hasText:'周常'}).count()>0)
    await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'周常',exact:true}).click()
    await page.getByRole('button',{name:'选择 绝区零'}).click()
    const skipRow=page.locator('.or-task-wrap').filter({has:page.getByRole('checkbox',{name:'示例自由周常 · 本周不做',exact:true})})
@@ -690,7 +690,7 @@ try{
    await page.getByLabel('活动游戏分级',{exact:true}).selectOption('0')
    await page.getByRole('group',{name:'活动展示方式'}).getByRole('button',{name:'按期限'}).click()
    await page.screenshot({path:'orbit-browser-results/'+name+'-event-by-deadline.png'})
-   await phases.getByRole('button',{name:/主轨行动/}).click()
+   await phases.getByRole('button',{name:/按周期/}).click()
    await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'日常',exact:true}).click()
   }
   await tiers.getByRole('button',{name:'β 伴随'}).click()
