@@ -10,7 +10,7 @@ const exerciseTitles=['运动｜力量','运动｜有氧','运动｜活动度']
 type Kind='exercise'|VentureKind
 type Segment={start:number;end:number}
 function seconds(intervals:Segment[]){let total=0,end=-Infinity;for(const s of [...intervals].sort((a,b)=>a.start-b.start)){total+=Math.max(0,s.end-Math.max(end,s.start));end=Math.max(end,s.end)}return total/1000}
-export function developmentProgress(logs:TimeLog[],date:string,restDates:string[]=[],policies?:DevelopmentPolicy[]){
+export function developmentProgress(logs:TimeLog[],date:string,restDates:string[]=[],policies?:DevelopmentPolicy[],meta:Record<string,{value:string;minutes?:number}>={}){
  const effective=policyForDate(date,policies),policy=effective??initialDevelopmentPolicy,active=!!effective,week=weekStart(date)
  const grouped=new Map<string,Record<Kind,Segment[]>>(),results=new Map<string,Set<VentureKind>>()
  for(const l of logs){
@@ -27,9 +27,16 @@ export function developmentProgress(logs:TimeLog[],date:string,restDates:string[
   const row=grouped.get(day)||{exercise:[],creator:[],economy:[]};row[kind].push({start,end});grouped.set(day,row)
   if(kind!=='exercise'&&/^(创作|经济)成果｜.{4,}/.test(l.title.trim())){const r=results.get(day)||new Set<VentureKind>();r.add(kind);results.set(day,r)}
  }
- const daily=(day:string,kind:Kind)=>seconds(grouped.get(day)?.[kind]||[])
+ // VITALIS reports a whole-day total, never an additional interval.
+ const training=new Map<string,number>()
+ for(const [key,record] of Object.entries(meta)){
+  const day=key.slice(-10),m=record.minutes
+  if(key!=='taskring_github_v2_'+week+'_vitalis_minutes_'+day||record.value!=='1'||day<week||day>date||day<developmentStart)continue
+  if(typeof m==='number'&&Number.isInteger(m)&&m>0&&m<=1440&&/^\d{4}-\d{2}-\d{2}$/.test(day))training.set(day,m*60)
+ }
+ const daily=(day:string,kind:Kind)=>Math.max(seconds(grouped.get(day)?.[kind]||[]),kind==='exercise'?training.get(day)??0:0)
  const qualifies=(day:string,kind:VentureKind)=>daily(day,kind)>=policy.ventureMinutes*60||policy.allowResult&&!!results.get(day)?.has(kind)
- const dates=[...grouped.keys()]
+ const dates=[...new Set([...grouped.keys(),...training.keys()])]
  const exDays=dates.filter(d=>daily(d,'exercise')>=policy.exerciseMinutes*60).length
  const creator=dates.filter(d=>qualifies(d,'creator')),economy=dates.filter(d=>qualifies(d,'economy'))
  const ventureCount=new Set([...creator,...economy]).size
