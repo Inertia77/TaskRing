@@ -1,0 +1,11 @@
+.venture-entry{--accent:#226554;background:#f8f7f0;color:#193d34;padding:16px;min-height:100vh;font-size:14px;overflow-wrap:anywhere}
+.venture-entry[data-kind=creator]{--accent:#efbe79;color:#faf3e8;background:#191925;color-scheme:dark}
+.venture-entry header,.venture-entry fieldset>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.venture-entry fieldset{display:grid;gap:12px;border:none;padding:0;min-width:0;margin:14px 0}
+.venture-entry label{min-width:0;flex:1;font-size:13px}
+.venture-entry input:not([type=checkbox]){display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #8888;border-radius:8px;font-size:16px}
+.venture-entry fieldset>div label:first-child{flex:3 1 200px}
+.venture-entry button{min-height:40px;color:var(--accent);background:transparent;border:0;cursor:pointer}
+.venture-entry button[type=submit]{background:var(--accent);border-radius:9px;color:#fff;font-weight:700}
+.venture-entry[data-kind=creator] button[type=submit]{color:#191925}
+.venture-entry small{opacity:.84}

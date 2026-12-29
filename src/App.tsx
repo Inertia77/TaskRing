@@ -1,3 +1,4 @@
+import { VentureEntry } from './features/orbit/VentureEntry'
 import { resolveOrbitEntry } from './app/orbitEntry'
 import { OrbitApp } from './features/orbit/OrbitApp'
 import { AuthenticatedAppShell } from './app/AuthenticatedAppShell'
@@ -25,6 +26,18 @@ export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseH
         </section>
       </main>
     )
+  }
+
+  const venture=typeof window==='undefined'?null:new URLSearchParams(window.location.search).get('venture')
+  if(venture==='creator'||venture==='economy'){
+    if(window.top!==window){
+      try{
+        const host=venture==='creator'?'/GUCC/studio.html':'/OIKOS/'
+        if(window.top!==window.parent||![host,host+'index.html'].includes(window.parent.location.pathname))return null
+      }catch{return null}
+      if(!auth.session)return <main className="venture-entry" data-kind={venture}>请先<a href={import.meta.env.BASE_URL} target="_blank" rel="noopener noreferrer" style={{color:'inherit'}}>登录 TaskRing</a>，然后刷新此页。</main>
+    }
+    if(auth.session)return <VentureEntry key={auth.session.user.id} uid={auth.session.user.id} online={supabaseHealth==='online'} kind={venture}/>
   }
 
   if (auth.status === 'signed-out' || !auth.session) {
