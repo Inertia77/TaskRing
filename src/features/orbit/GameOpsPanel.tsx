@@ -19,8 +19,8 @@ export function GameOpsPanel(p:Props){
  const [expandedTier,setExpandedTier]=useState<number|null>(null)
  const [localPhase,setLocalPhase]=useState<GamePhase>('tier')
  const phase=p.phase??localPhase,setPhase=p.onPhase??setLocalPhase
- const phaseRows=(a:Action)=>a.domain==='游戏'&&(phase==='tier'?a.tier===p.tier:a.period!=='limited'&&(!p.tier||a.tier===p.tier)&&(phase==='required'?!a.optional:a.optional))
- const phaseGames=new Set(p.data.actions.filter(a=>phaseRows(a)&&a.period===p.period).map(a=>a.game))
+ const phaseRows=(a:Action)=>a.domain==='游戏'&&(phase==='tier'?a.tier===p.tier:a.period!=='limited'&&(!p.tier||a.tier===p.tier))
+ const phaseGames=new Set(p.data.actions.filter(a=>phaseRows(a)&&(phase==='free'||a.period===p.period)).map(a=>a.game))
  const games=p.data.games.filter(g=>phase==='tier'?g.play_tier===p.tier:phaseGames.has(g.game_key))
  const selectedGame=games.find(g=>g.game_key===p.game)
  const selected=selectedGame?.game_key||''
@@ -44,9 +44,16 @@ export function GameOpsPanel(p:Props){
  const batch=dailyBundles(current.filter(a=>!a.optional)).filter(g=>!bundleComplete(g)&&bundleChanges(g,true).every(p.canAct)).flatMap(g=>bundleChanges(g,true))
  const batchCount=dailyBundles(batch).length
  const shown=p.period==='daily'?dailyBundles(current).filter(g=>p.showDone||(!bundleSkipped(g)&&(!bundleComplete(g)||p.visible(bundleTargets(g)).length>0))).flatMap(g=>g.items):p.visible(current)
- const completedCount=executionStats(current).done,skippedCount=p.period==='daily'?dailyBundles(current).filter(bundleSkipped).length:current.filter(a=>a.skipped).length
+ const byGame=phase==='free'
+ const daily=matchingDailyRows(scope.filter(a=>a.period==='daily'),p.matches)
+ const weekly=scope.filter(a=>a.period==='weekly'&&p.matches(a))
+ const bundles=dailyBundles(daily).filter(g=>p.showDone||(!bundleSkipped(g)&&(!bundleComplete(g)||g.items.some(a=>!isSettled(a))||p.visible(bundleTargets(g)).length>0)))
+ const weekRows=p.visible(weekly)
+ const displayRows=byGame?[...bundles.flatMap(g=>g.items),...weekRows]:shown
+ const metricsRows=byGame?[...daily,...weekly]:current
+ const completedCount=executionStats(metricsRows).done,skippedCount=byGame?dailyBundles(daily).filter(bundleSkipped).length+weekly.filter(a=>a.skipped).length:p.period==='daily'?dailyBundles(current).filter(bundleSkipped).length:current.filter(a=>a.skipped).length
  const showProcessed=p.period==='limited'||phase==='free'
- const name=selectedGame?.game_name||(phase==='required'?'主轨行动':phase==='free'?'自由航行':tierNames[p.tier])+' · 全部游戏'
+ const name=selectedGame?.game_name||(phase==='required'?'按周期':phase==='free'?'按游戏':tierNames[p.tier])+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const necessary=dailyBundles(p.confirmed.actions.filter(a=>a.domain==='游戏'&&!a.optional)).filter(g=>!bundleComplete(g)).length
  const switchPhase=(v:'required'|'free'|'limited')=>{setPhase(v);p.onTier(0);p.onGame('');p.onSearch('');setExpandedTier(null);p.onPeriod(v==='limited'?'limited':p.period==='weekly'?'weekly':'daily')}
@@ -62,7 +69,7 @@ export function GameOpsPanel(p:Props){
   })
  }
  const gameButton=(g:OrbitData['games'][number])=>{const rows=p.confirmed.actions.filter(a=>a.game===g.game_key&&phaseRows(a)),r=gameProgress(rows,now),regular=rows.filter(a=>a.period===p.period);return <button key={g.game_key} aria-label={'选择 '+g.game_name} data-deadline-alert={p.period==='limited'&&r.dueSoon.length>0||undefined} title={g.game_name+(p.period==='limited'&&r.dueSoon.length?' · '+r.dueSoon.length+' 项7日临期':'')} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':phase==='free'?processedStats(regular).done+'/'+processedStats(regular).total:p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>}
- const phaseBar=<div className="or-phase-bar or-three-phase" role="group" aria-label="作战阶段"><button data-mode="required" aria-pressed={phase==='required'||phase==='tier'} onClick={()=>switchPhase('required')}><strong>Ⅰ 主轨行动</strong><small>{necessary?necessary+' 项日常待办':'必要日常完成'}</small></button><button data-mode="free" aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 自由航行</strong><small>自主常规</small></button><button data-mode="limited" aria-pressed={phase==='limited'} onClick={()=>switchPhase('limited')}><strong>Ⅲ 游戏时域</strong><small>按期限选择</small></button></div>
+ const phaseBar=<div className="or-phase-bar or-three-phase" role="group" aria-label="作战阶段"><button data-mode="required" aria-pressed={phase==='required'||phase==='tier'} onClick={()=>switchPhase('required')}><strong>Ⅰ 按周期</strong><small>{necessary?necessary+' 项日常待办':'必要日常完成'}</small></button><button data-mode="free" aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 按游戏</strong><small>日常 + 周常</small></button><button data-mode="limited" aria-pressed={phase==='limited'} onClick={()=>switchPhase('limited')}><strong>Ⅲ 游戏时域</strong><small>按期限选择</small></button></div>
  if(phase==='limited')return <section className="or-games or-event-page">{phaseBar}<EventDeck {...p} now={now}/></section>
  return <section className="or-games or-ops-v2" data-phase={phase} data-single={!!selected}>{phaseBar}
   <div className="or-ops-controls or-five-constellation">
@@ -75,25 +82,36 @@ export function GameOpsPanel(p:Props){
     {expanded&&games.filter(g=>!compactGames.includes(g)).map(gameButton)}
    </div>
    </div>
-   <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).filter(x=>phase==='tier'||x!=='limited').map(x=><button key={x} data-period={x} data-deadline-alert={x==='limited'&&stats.dueSoon.length>0||undefined} aria-label={periods[x]} title={x==='limited'?'限时待办 · '+stats.limited+' 可做 / '+stats.blockedLimited+' 未就绪':(phase==='free'?'自由':'必做')+' · 已确认完成度'} aria-pressed={p.period===x} onClick={()=>p.onPeriod(x)}><span>{periods[x]}</span>{x==='limited'?<b>{stats.limited+stats.blockedLimited}</b>:<><b>{periodMetric(x).done}/{periodMetric(x).total}</b><i aria-hidden="true"><em style={{width:(periodMetric(x).total?100*periodMetric(x).done/periodMetric(x).total:0)+'%'}}/></i></>}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
+   <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).filter(x=>phase==='tier'||x!=='limited').map(x=><button key={x} data-period={x} data-deadline-alert={x==='limited'&&stats.dueSoon.length>0||undefined} aria-label={periods[x]} title={x==='limited'?'限时待办 · '+stats.limited+' 可做 / '+stats.blockedLimited+' 未就绪':(phase==='free'?'优先展示 · 已处理':'必做')+' · 已确认完成度'} aria-pressed={p.period===x} onClick={()=>p.onPeriod(x)}><span>{periods[x]}</span>{x==='limited'?<b>{stats.limited+stats.blockedLimited}</b>:<><b>{periodMetric(x).done}/{periodMetric(x).total}</b><i aria-hidden="true"><em style={{width:(periodMetric(x).total?100*periodMetric(x).done/periodMetric(x).total:0)+'%'}}/></i></>}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
    {more&&<div className="or-ops-more"><div className="or-search"><input aria-label="搜索当前任务" placeholder="搜索当前范围…" value={p.search} onChange={e=>p.onSearch(e.target.value)}/>{hasSearch&&<button onClick={()=>p.onSearch('')}>清除</button>}</div><button onClick={p.onConfig}>游戏配置</button></div>}
    {!more&&hasSearch&&<div className="or-ops-filter-summary"><span>正在筛选：{p.search.trim()}</span><button onClick={()=>p.onSearch('')}>清除筛选</button></div>}
 
   </div>
-  <div className="or-ops-toolbar"><span className="or-game-scope" title={name}>{selectedGame?.game_name||(!p.tier?'全部分级':tierNames[p.tier])} · {periods[p.period]}</span><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {showProcessed?'已处理':'已完成'} {completedCount}{showProcessed?' 完成 · '+skippedCount+' 不做':''}</label>{phase!=='free'&&p.period==='daily'&&<button className="or-bulk" title="按游戏日常组统计，完成当前范围全部必要日常" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batchCount} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
+  <div className="or-ops-toolbar"><span className="or-game-scope" title={name}>{selectedGame?.game_name||(!p.tier?'全部分级':tierNames[p.tier])} · {byGame?periods[p.period]+'优先':periods[p.period]}</span><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {showProcessed?'已处理':'已完成'} {completedCount}{showProcessed?' 完成 · '+skippedCount+' 不做':''}</label>{phase!=='free'&&p.period==='daily'&&<button className="or-bulk" title="按游戏日常组统计，完成当前范围全部必要日常" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batchCount} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
-  {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
+  {!!games.length&&!displayRows.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':metricsRows.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
   <MasonryGrid className="or-game-groups" single={!!selected}>{games.filter(g=>!selected||g.game_key===selected).map(g=>{
+   if(byGame){
+    const day=bundles.filter(b=>b.game===g.game_key)
+    const week=weekRows.filter(a=>a.game===g.game_key)
+    if(!day.length&&!week.length)return null
+    const dayBlock=day.length>0&&<div className="or-lane"><h4>日常</h4>{day.map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} onSkip={p.onSkipDaily} forceExpanded={hasSearch}/>)}</div>
+    const weekBlock=week.length>0&&<div className="or-lane"><h4>周常</h4>{p.rows(week)}</div>
+    return <section className="or-panel or-fleet-card or-ops-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key}>
+     <div className="or-ops-card-head"><h3>{g.game_name}</h3></div>
+     {p.period==='weekly'?<>{weekBlock}{dayBlock}</>:<>{dayBlock}{weekBlock}</>}
+    </section>
+   }
    const rr=shown.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,now)
    if(p.period==='daily')return rr.length?<section className="or-panel or-fleet-card or-ops-card or-daily-game-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key+':daily'}><div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{dailyBundles(done).filter(bundleComplete).length}/{dailyBundles(done).length} 组完成 · {done.length} 项明细</small></span></div>{dailyBundles(rr).map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} onSkip={p.onSkipDaily} forceExpanded={hasSearch}/>)}</section>:null
-   const optional=p.period==='limited'||phase==='free'?[]:rr.filter(a=>a.optional)
-   const primary=rr.filter(a=>p.period==='limited'||phase==='free'||!a.optional).sort((a,b)=>{
+   const optional=p.period==='limited'?[]:rr.filter(a=>a.optional)
+   const primary=rr.filter(a=>p.period==='limited'||!a.optional).sort((a,b)=>{
     if(p.period==='limited'){const rank=(x:Action)=>['ready','blocked','processed'].indexOf(limitedGroup(x,now));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
     return Number(isSettled(a))-Number(isSettled(b))
    })
    return rr.length?<section className="or-panel or-fleet-card or-ops-card or-compact-group" data-game={g.game_key} data-tier={g.play_tier} data-has-deadline={p.period==='limited'&&r.dueSoon.length>0||undefined} key={g.game_key+':'+p.period}>
     <GroupWindow title={g.game_name} items={primary} secondaryCount={optional.length} previewLimit={p.period==='limited'?3:null} forceExpanded={hasSearch}
-     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(phase==='free'?processedStats(done).done+'/'+done.length+' 已处理'+(done.some(a=>a.skipped)?' · '+done.filter(a=>a.skipped).length+' 不做':''):(r.weekly.done+'/'+r.weekly.total)+' 必做')} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span></div>}
+     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(r.weekly.done+'/'+r.weekly.total)+' 必做'} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span></div>}
      renderItems={groups} secondary={optional.length>0?optionalGroup(optional):undefined}/>
    </section>:null
   })}</MasonryGrid>
