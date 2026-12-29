@@ -1,0 +1,26 @@
+.or-app details.or-secondary-tools {
+  min-width:0;
+  margin-block:10px;
+  border:1px solid #375269;
+  border-radius:14px;
+  background:#0d20314d;
+  padding:0 12px;
+}
+.or-app .or-secondary-tools[open]{padding-bottom:12px}
+.or-app .or-secondary-tools>summary{
+  cursor:pointer;
+  padding:12px 0;
+  color:#b8cee1;
+  font-size:14px;
+  line-height:22px;
+}
+.or-app .or-secondary-tools>summary::marker{color:#7ccec1}
+.or-app .or-secondary-tools>summary:focus-visible{outline:2px solid #7ccec1}
+.or-app .or-course-title{display:block;margin:6px 0;overflow-wrap:anywhere;font-size:17px}
+.or-app .or-course-title+span{font-size:13px;color:#a2e2d3}
+.or-app a.or-app-action{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0 14px;border-radius:12px;
+  color:#abf1df;background:#183a42;border:1px solid #37736e;
+  font-size:14px;font-weight:650;text-decoration:none;
+}
