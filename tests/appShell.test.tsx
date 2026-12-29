@@ -59,7 +59,10 @@ describe('mobile application shell', () => {
   })
   it('signed-out state still renders the AuthScreen', () => {
     const markup = renderToStaticMarkup(<AppView auth={authState('signed-out')} supabaseHealth="online" />)
-    expect(markup).toContain('Sign in')
+    expect(markup).toContain('登录个人工作区')
+    expect(markup).toContain('邮箱')
+    expect(markup).toContain('密码')
+    expect(markup).toContain('autoComplete="current-password"')
     expect(markup).toContain('TaskRing ORBIT')
     expect(markup).not.toContain('aria-label="Primary"')
   })
