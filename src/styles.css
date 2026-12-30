@@ -511,3 +511,21 @@ p {
     animation-iteration-count: 1 !important;
   }
 }
+
+.auth-iap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  color: #344c65;
+  font-size: 0.9rem;
+  text-underline-offset: 4px;
+}
+
+.auth-iap:focus-visible {
+  outline: 2px solid #344c65;
+  outline-offset: 2px;
+  border-radius: 6px;
+}

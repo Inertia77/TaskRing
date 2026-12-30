@@ -84,6 +84,9 @@ export function AuthScreen({
             </button>
           ) : null}
         </form>
+        <a className="auth-iap" href="https://inertia77.github.io/IAP/">
+          <span aria-hidden="true">←</span> 返回 IAP 应用中心
+        </a>
       </section>
     </main>
   )
