@@ -14,3 +14,10 @@
 .or-app .or-queue-entries small{color:#9cb6cf;font-size:12px}
 .or-app button.or-analysis-kpi{width:100%;text-align:left;cursor:pointer}
 .or-app .or-overview-core .or-overview-status strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .or-app .or-queue-entries button{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:10px;align-items:center;padding:6px;line-height:1.45
+ }
+ .or-app .or-queue-entries button:focus-visible{outline:2px solid #92bdf6;outline-offset:-2px}
+}

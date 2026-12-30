@@ -23,7 +23,7 @@ export function ActionQueue({data,open,tab,setTab,queue}:{data:OrbitData;tab:Que
     <span>{labels[k]}</span><strong>{n?'剩 '+n:'已清空'}</strong>
    </button>
   })}</div>
-  {tab&&<div className="or-queue-entries">
+  {tab&&<div key={tab} className="or-queue-entries">
    {tab==='optional'&&<p>不影响必做进度。{queue.extras.length>0&&'含 '+queue.extras.length+' 项组内可选明细，不重复计入下方圆环。'}</p>}
    {entries(tab).length?entries(tab).map(row):<p>当前没有待办。</p>}
   </div>}

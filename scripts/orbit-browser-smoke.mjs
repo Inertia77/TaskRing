@@ -96,7 +96,10 @@ try{
    await toggle.click()
    assert.equal(await toggle.getAttribute('aria-expanded'),'true')
    assert.ok(await queue.locator('.or-queue-entries button').count()>0)
-   await toggle.click()
+   const entries=queue.locator(".or-queue-entries")
+   assert.equal(await entries.evaluate(el=>el.scrollTop),0)
+   await entries.evaluate(el=>{el.scrollTop=el.scrollHeight})
+   if(label==="可选行动")await toggle.click()
   }
   const deadlinePreview=overview.getByRole('region',{name:'限时周期预警'})
   assert.ok(await deadlinePreview.isVisible())
