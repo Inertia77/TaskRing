@@ -56,7 +56,7 @@ describe('effective event lifecycle and full business notes',()=>{
  })
  it('shows expired history only within seven days, including the exact boundary',()=>{
   const week=7*24*60*60*1000
-  const data=projection([{...base,id:'recent',task_name:'近期过期',deadline_at:at(now-1)},{...base,id:'boundary',task_name:'七天边界',deadline_at:at(now-week)},{...base,id:'old',task_name:'超期历史',deadline_at:at(now-week-1)}])
+  const data=projection([{...base,id:'recent',task_name:'近期过期',deadline_at:at(now-1)},{...base,id:'boundary',task_name:'七天边界',open_at:at(now-week-3600000),deadline_at:at(now-week)},{...base,id:'old',task_name:'超期历史',open_at:at(now-week-3600000),deadline_at:at(now-week-1)}])
   const props={data,confirmed:data,now,game:'',search:'',showDone:false,onGame:()=>{},onSearch:()=>{},onShowDone:()=>{},matches:()=>true,visible:(a:typeof data.actions)=>a,rows:(items:typeof data.actions)=>items.map(a=><div key={a.id}>{a.title}</div>)}
   const view=render(<EventDeck {...props}/>)
   expect(screen.getByText('过期历史（最近7天） · 2 项')).toBeTruthy()
