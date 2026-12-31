@@ -42,7 +42,7 @@ describe('effective event lifecycle and full business notes',()=>{
   const data=projection([{...base,notes:note},{...base,id:'expired',task_name:'历史示例',deadline_at:at(now-1)}])
   expect(data.actions[0].businessNotes).toBe(note)
   const view=render(<EventDeck data={data} confirmed={data} now={now} game="" search="" showDone={false} onGame={()=>{}} onSearch={()=>{}} onShowDone={()=>{}} matches={()=>true} visible={a=>a} rows={items=>items.map(a=><div key={a.id}>{a.title}<TaskDetails action={a} compact/></div>)}/>)
-  expect(screen.getByText('过期历史 · 1 项')).toBeTruthy()
+  expect(screen.getByText('过期历史（最近7天） · 1 项')).toBeTruthy()
   expect(view.container.querySelector('.or-event-groups')?.textContent).not.toContain('历史示例')
   fireEvent.click(screen.getByRole('button',{name:'按游戏'}))
   expect(view.container.querySelector('.or-event-groups')?.textContent).not.toContain('历史示例')
@@ -53,5 +53,16 @@ describe('effective event lifecycle and full business notes',()=>{
   expect(content.textContent).toBe(note)
   expect(content.querySelector('script')).toBeNull()
   expect(content.querySelector('a')?.getAttribute('href')).toBe('https://example.com/activity?q=1')
+ })
+ it('shows expired history only within seven days, including the exact boundary',()=>{
+  const week=7*24*60*60*1000
+  const data=projection([{...base,id:'recent',task_name:'近期过期',deadline_at:at(now-1)},{...base,id:'boundary',task_name:'七天边界',deadline_at:at(now-week)},{...base,id:'old',task_name:'超期历史',deadline_at:at(now-week-1)}])
+  const props={data,confirmed:data,now,game:'',search:'',showDone:false,onGame:()=>{},onSearch:()=>{},onShowDone:()=>{},matches:()=>true,visible:(a:typeof data.actions)=>a,rows:(items:typeof data.actions)=>items.map(a=><div key={a.id}>{a.title}</div>)}
+  const view=render(<EventDeck {...props}/>)
+  expect(screen.getByText('过期历史（最近7天） · 2 项')).toBeTruthy()
+  expect(view.container.querySelector('.or-expired-history')?.textContent).toContain('七天边界')
+  expect(view.container.textContent).not.toContain('超期历史')
+  view.rerender(<EventDeck {...props} now={now+week+1}/>)
+  expect(view.container.querySelector('.or-expired-history')).toBeNull()
  })
 })
