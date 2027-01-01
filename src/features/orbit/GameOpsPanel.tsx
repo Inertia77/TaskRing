@@ -1,4 +1,6 @@
-import {useState,type ReactNode} from 'react'
+import {supabase} from '../../lib/supabaseClient'
+import type {SupabaseClient} from '@supabase/supabase-js'
+import {useEffect,useState,type ReactNode} from 'react'
 import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel,type GamePhase} from './gameConfigModel'
 import {DailyBundleCard} from './DailyBundleCard'
 import {isSettled} from './limitedOutcome'
@@ -9,23 +11,41 @@ import {GroupWindow} from './GroupWindow'
 import {gameProgress,limitedGroup,isExpiredLimited,executionStats,processedStats} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
 import type {DeckPeriod} from './deckPrefs'
-type Props={phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;onSkipDaily?:(rows:Action[],skip:boolean)=>void;rows:(a:Action[])=>ReactNode}
+type Props={focusUid?:string;phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;onSkipDaily?:(rows:Action[],skip:boolean)=>void;rows:(a:Action[])=>ReactNode}
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 export function GameOpsPanel(p:Props){
  const embedded=typeof window!=='undefined'&&window.top!==window&&new URLSearchParams(window.location.search).get('desk')==='games'
- const key='gucc.focus.v1'
- const [focus,setFocus]=useState<string[]>(()=>{
-   try{
-    const raw=localStorage.getItem(key)
-    if(raw&&Array.isArray(JSON.parse(raw)))return JSON.parse(raw)
-   }catch{}
-   return p.data.games.filter(g=>/鸣潮|终末地/.test(g.game_name)).map(g=>g.game_key)
- })
+ const uid=p.focusUid
+ const db=supabase as unknown as SupabaseClient|null
+ const [focus,setFocus]=useState<string[]>([])
  const [notice,setNotice]=useState('')
- function star(id:string){
-   const next=focus.includes(id)?focus.filter(k=>k!==id):[...focus,id]
-   setFocus(next)
-   try{localStorage.setItem(key,JSON.stringify(next));setNotice('')}catch{setNotice('星标仅本次有效')}
+ const [saving,setSaving]=useState(false)
+ useEffect(()=>{
+   if(!embedded||!db||!uid)return
+   let active=true
+   async function refresh(){
+     if(!db||!uid)return
+     const {data,error}=await db.from('gucc_game_focus').select('game_key').eq('user_id',uid).eq('starred',true)
+     if(!active)return
+     if(error){setNotice('星标读取失败，请重新打开');return}
+     setFocus((data||[]).map(row=>String(row.game_key)))
+     setNotice('')
+   }
+   if(!saving)void refresh()
+   const resume=()=>{if(!saving)void refresh()}
+   window.addEventListener('focus',resume)
+   return ()=>{active=false;window.removeEventListener('focus',resume)}
+ },[uid,db,embedded,saving])
+ async function star(id:string){
+   if(!db||!uid||saving)return
+   setSaving(true)
+   try{
+     const starred=!focus.includes(id)
+     const {data,error}=await db.from('gucc_game_focus').upsert({user_id:uid,game_key:id,starred},{onConflict:'user_id,game_key'}).select('starred').single()
+     if(error||data?.starred!==starred)throw new Error()
+     setFocus(old=>starred?[...old,id]:old.filter(k=>k!==id))
+   }catch{window.alert('星标未确认保存，请检查连接后重试')}
+   finally{setSaving(false)}
  }
  const now=p.now??Date.now()
  const all=p.confirmed.actions.filter(a=>a.domain==='游戏'&&!isExpiredLimited(a,now))
@@ -56,8 +76,8 @@ export function GameOpsPanel(p:Props){
  <strong style={{color:'#eba933'}}>默认零氪 · 满意才买小月卡</strong>
  <p>不买大月卡，不补抽。特别喜欢的皮肤可例外。</p>
  <details><summary>近期主玩 · {games.filter(g=>focus.includes(g.game_key)).map(g=>g.game_name).join('、')||'点星置顶'}</summary>
- {games.map(g=><button key={g.game_key} aria-pressed={focus.includes(g.game_key)} onClick={()=>star(g.game_key)}>{focus.includes(g.game_key)?'★':'☆'} {g.game_name}</button>)}
- <small>星标保存在当前浏览器，仅影响排序。</small>{notice}</details>
+ {games.map(g=><button key={g.game_key} disabled={saving||!uid} aria-pressed={focus.includes(g.game_key)} onClick={()=>star(g.game_key)}>{focus.includes(g.game_key)?'★':'☆'} {g.game_name}</button>)}
+ <small>星标随账号保存，仅影响排序。</small>{notice}</details>
  <div className="or-search"><input placeholder="搜索任务" aria-label="搜索任务" value={p.search} onChange={e=>p.onSearch(e.target.value)}/></div>
  {p.period==='daily'&&<button disabled={!batch.length} onClick={()=>bulk(batch,'当前范围')}>完成剩余 {batchCount} 组日常</button>}
  <label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 显示已处理</label>
