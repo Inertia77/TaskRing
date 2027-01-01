@@ -17,14 +17,12 @@ describe('ORBIT preview',()=>{
   fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}))
   expect((screen.getByRole('checkbox',{name:/处理重要事务/}) as HTMLInputElement).checked).toBe(false)
  })
- it('selects a game directly with stable five-item navigation',()=>{
+ it('routes game management to GUCC with stable navigation',()=>{
   window.scrollTo=vi.fn()
   render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)
   fireEvent.click(screen.getByRole('button',{name:'游戏'}))
-  fireEvent.click(screen.getByRole('button',{name:'选择 绝区零'}))
-  expect(screen.getAllByRole('checkbox',{name:/必要日常/})).toHaveLength(1)
-  fireEvent.click(screen.getByRole('button',{name:'全部'}))
-  expect(screen.getAllByRole('checkbox',{name:/必要日常/})).toHaveLength(3)
+  expect(screen.getByRole('link',{name:/进入 GUCC/}).getAttribute('href')).toMatch(/GUCC\/#resources/)
+  expect(screen.queryByRole('checkbox',{name:/每日资源/})).toBeNull()
   expect(screen.getByRole('navigation',{name:'主导航'}).querySelectorAll('button')).toHaveLength(5)
  })
 })

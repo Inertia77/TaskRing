@@ -15,6 +15,10 @@ type Props={focusUid?:string;phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;n
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 export function GameOpsPanel(p:Props){
  const embedded=typeof window!=='undefined'&&window.top!==window&&new URLSearchParams(window.location.search).get('desk')==='games'
+ return <ResourcePanel {...p} embedded={embedded}/>
+}
+export function ResourcePanel(p:Props & {embedded:boolean}){
+ const embedded=p.embedded
  const uid=p.focusUid
  const db=supabase as unknown as SupabaseClient|null
  const [focus,setFocus]=useState<string[]>([])
