@@ -48,7 +48,7 @@ export function GameOpsPanel(p:Props){
  const periodScope=p.data.actions.filter(a=>a.domain==='游戏'&&a.period===p.period)
  const current=p.period==='daily'?matchingDailyRows(periodScope,p.matches):periodScope.filter(p.matches)
  const shown=p.period==='daily'?dailyBundles(current).filter(g=>p.showDone||(!bundleSkipped(g)&&(!bundleComplete(g)||p.visible(bundleTargets(g)).length>0))).flatMap(g=>g.items):p.visible(current)
-  const batch=dailyBundles(current).filter(g=>!bundleComplete(g)&&bundleChanges(g,true).every(p.canAct)).flatMap(g=>bundleChanges(g,true))
+  const batch=dailyBundles(current).filter(g=>!bundleComplete(g)&&!bundleSkipped(g)&&bundleChanges(g,true).every(p.canAct)).flatMap(g=>bundleChanges(g,true).filter(a=>!isSettled(a)))
  const batchCount=dailyBundles(batch).length
  const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(gamesInBatch.length<=1||window.confirm('确认完成 '+title+' 的 '+dailyBundles(items).length+' 项日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成任务（包括手动收起的任务）。'))p.apply(items,true)}
  return <section className="or-games or-ops-v2">{phaseBar}
