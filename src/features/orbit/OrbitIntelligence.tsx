@@ -8,14 +8,14 @@ export function OrbitIntelligence({data,now,pending,onToday,onPhaseGame}:Props){
  const openFocus=(f:Focus)=>f.domain==='游戏'?onPhaseGame('required','daily',f.tier):onToday(f.domain,'daily')
  const openFront=(game:boolean)=>{const f=game?x.games:x.personal;const period=f.remaining?'daily':f.weekly?'weekly':'daily';if(game)onPhaseGame('required',period);else onToday('全部',period==='weekly'?'weekly':'daily')}
  const first=x.steps[0]
- const headline=x.allClear?(x.complete?'今日作战结束':'当前无必要待办'):x.remaining?'继续主轨行动':first.kind==='weekly'?'检查必要周常':'日常已清空'
+ const headline=x.allClear?(x.complete?'今日行动完成':'当前无必要待办'):x.remaining?'继续主轨行动':first?.kind==='weekly'?'检查必要周常':'日常已清空'
  return <section className="or-intelligence" aria-label="星域态势分析">
  <header className="or-intel-heading"><small>ORBIT INTELLIGENCE</small><h2>星域态势分析</h2></header>
  <div className="or-intel-fronts">
  <svg className="or-intel-orbit" viewBox="0 0 340 92" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="170" cy="46" rx="163" ry="35" stroke="#53778c" strokeDasharray="2 5" fill="none" strokeOpacity=".6"/><ellipse cx="170" cy="46" rx="148" ry="27" stroke="#8bc8bf" fill="none" strokeOpacity=".38"/><circle cx="24" cy="46" r="2.5" fill="#8bd6c3"/><circle cx="316" cy="46" r="2.5" fill="#b8a0e8"/></svg>
- <button className="or-intel-front" data-clear={!x.games.remaining&&!x.games.weekly||undefined} onClick={()=>openFront(true)}><small>游戏战线</small><strong>{x.games.status}</strong><span>{x.games.remaining?'日常 '+x.games.remaining+' 项':x.games.weekly?'日常已清 · 周常 '+x.games.weekly:'日常无待办'} ›</span></button>
+ <button className="or-intel-front" onClick={()=>onToday('全部','weekly')}><small>本周行动</small><strong>{x.personal.weekly}</strong><span>剩余周常 ›</span></button>
  <div className="or-intel-core" data-clear={x.remaining===0||undefined}><small>必要日常待办</small><b>{String(x.remaining).padStart(2,'0')}</b></div>
- <button className="or-intel-front" data-clear={!x.personal.remaining&&!x.personal.weekly||undefined} onClick={()=>openFront(false)}><small>个人战线</small><strong>{x.personal.status}</strong><span>{x.personal.remaining?'日常 '+x.personal.remaining+' 项':x.personal.weekly?'日常已清 · 周常 '+x.personal.weekly:'日常无待办'} ›</span></button>
+ <button className="or-intel-front" data-clear={!x.personal.remaining&&!x.personal.weekly||undefined} onClick={()=>openFront(false)}><small>个人发展</small><strong>{x.personal.status}</strong><span>{x.personal.remaining?'日常 '+x.personal.remaining+' 项':x.personal.weekly?'日常已清 · 周常 '+x.personal.weekly:'日常无待办'} ›</span></button>
  </div>
  {x.focus.length>0&&<div className="or-intel-section"><div className="or-intel-label"><span>待办集中度</span><small>TASK CONCENTRATION</small></div><div className="or-intel-beam">{x.focus.map(f=><span key={f.key} style={{flex:f.count,background:f.color}}/>)}</div><div className="or-intel-focus">{x.focus.map(f=><button key={f.key} onClick={()=>openFocus(f)} style={{color:f.color}}><i style={{background:f.color}}/>{f.label} <b>{f.count}项</b><small>{Math.round(f.count/x.remaining*100)}%</small></button>)}</div></div>}
  <div className="or-intel-section"><div className="or-intel-label"><span>行动导航</span><small>ACTION VECTOR</small></div><strong className="or-intel-recommend">{headline}</strong>

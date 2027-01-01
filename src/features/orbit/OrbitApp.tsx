@@ -244,7 +244,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     else move(fallback==='domains'?'control':fallback,true)
   }
   const legacy=(path:string)=>import.meta.env.BASE_URL+path
-  const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
+  const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏')||[],radarNow)
   const urgent=radarItems
   const openRadar=()=>{setAnalysisView('events');setDetailMode(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const el=document.getElementById('or-deadline-radar');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}))}
   const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!interrupted.length&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
@@ -301,14 +301,14 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {page==='control'&&<ControlHome data={data} demo={demo} online={online} failed={!!query.isError} open={openControlRoute} newTask={()=>openEditor('new')}/>}
     {page==='developmentConfig'&&<DevelopmentConfig demo={demo} workspace={data?.workspace} disabled={!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
     {page==='studyConfig'&&<StudyConfig demo={demo} workspace={data?.workspace} disabled={demo||!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
-    {page==='orbit'&&data&&confirmed&&!detailMode&&<CommandOverview data={confirmed} now={radarNow} pending={pending.length} dial={<StarDial data={confirmed} compact uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openDomain} onGame={quickFleet} onTime={()=>move('time',true)}/>} ai={<Dashboard aiOnly now={radarNow} data={confirmed} onToday={openDomain} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/>} urgent={radarItems} onOpen={p=>move(p,true)} onToday={openDomain} onGame={openPhaseGame} onDeadline={openDeadline} onDetails={()=>{setAnalysisView('structure');setDetailMode(true);requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}} chronicleStatus={chronicleStatus}/>}
+    {page==='orbit'&&data&&confirmed&&!detailMode&&<CommandOverview uid={demo?undefined:userId} data={confirmed} now={radarNow} pending={pending.length} dial={<StarDial data={confirmed} compact uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openDomain} onGame={quickFleet} onTime={()=>move('time',true)}/>} ai={<Dashboard aiOnly now={radarNow} data={confirmed} onToday={openDomain} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/>} urgent={radarItems} onOpen={p=>move(p,true)} onToday={openDomain} onGame={openPhaseGame} onDeadline={openDeadline} onDetails={()=>{setAnalysisView('structure');setDetailMode(true);requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}} chronicleStatus={chronicleStatus}/>}
     {page==='orbit'&&data&&confirmed&&detailMode&&<>
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><button className="or-overview-return" onClick={()=>{setDetailMode(false);requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}}>‹ 今日总览</button><small>ORBIT INTELLIGENCE</small><button type="button" className="or-intel-radar-jump" onClick={openRadar}>七日预警 ↓</button></div>
       <div className="or-command-core or-hud-console or-hud-console-expanded">
        <StarDial data={confirmed} compact={false} uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openDomain} onGame={quickFleet} onTime={()=>move('time',true)}/>
       </div>
-     <div className="or-command-intel-panel or-panel"><OrbitIntelligence data={confirmed} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openDomain} onPhaseGame={openPhaseGame}/></div>
+     <div className="or-command-intel-panel or-panel"><OrbitIntelligence data={{...confirmed,actions:confirmed.actions.filter(a=>a.domain!=='游戏'),games:[]}} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openDomain} onPhaseGame={openPhaseGame}/></div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
      </section>

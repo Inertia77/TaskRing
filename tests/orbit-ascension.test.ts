@@ -17,10 +17,10 @@ describe('orbit ascension',()=>{
   expect(ascensionProgress(data([a('p'),{...free,period:'weekly'}])).rank).toBe('A')
   expect(ascensionProgress(data([a('p'),{...free,aiCollab:true}])).rank).toBe('A')
  })
- it('counts actual game events by business date, with no duplicate stars',()=>{
+ it('keeps game events outside personal progress',()=>{
   const free=a('f',{required:false,optional:true})
-  expect(ascensionProgress(data([a('p'),event,event]))).toMatchObject({rank:'A+',starlight:1})
-  expect(ascensionProgress(data([a('p'),free,event]))).toMatchObject({rank:'S+',starlight:1})
+  expect(ascensionProgress(data([a('p'),event,event]))).toMatchObject({rank:'A',starlight:0})
+  expect(ascensionProgress(data([a('p'),free,event]))).toMatchObject({rank:'S',starlight:0})
   expect(ascensionProgress(data([a('p'),{...event,skipped:true}])).rank).toBe('A')
   expect(ascensionProgress(data([a('p'),{...event,ops:{...event.ops!,archived_at:'2026-12-11T02:00:00+09:00'}}])).rank).toBe('A')
  })
