@@ -83,8 +83,8 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
   for(const r of routines){
     const game=games.find(g=>g.game_key===r.game_key)
     if(!game||game.play_tier>3||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
-    const key=routineKey(r.board,r.game_key,r.task_key,date),optional=!routineRequired(game.play_tier,r.lane,routinePhaseKey(r.game_key,r.board,r.task_key),config.settings)
-    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,phaseKey:game.play_tier===3&&r.lane!=='optional'?routinePhaseKey(r.game_key,r.board,r.task_key):undefined,phaseKind:game.play_tier===3&&r.lane!=='optional'?'routine':undefined,done:done(key),...(r.board==='weekly'&&optional?{skipped:!done(key)&&done(weeklySkipKey(key))}:{}),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
+    const key=routineKey(r.board,r.game_key,r.task_key,date),optional=true
+    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,done:done(key),...(r.board==='weekly'&&optional?{skipped:!done(key)&&done(weeklySkipKey(key))}:{}),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
   }
   const jst=businessDate(now)
   for(const o of ops){
