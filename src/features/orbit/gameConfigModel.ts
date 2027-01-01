@@ -25,13 +25,12 @@ export function routineRequired(tier:number,lane:string,key:string,settings?:Pha
  return lane!=='optional'&&(isRequiredRoutineTier(tier)||tier===3&&!!settings?.phase_one_routines?.includes(key))
 }
 export function seatError(policies:Pick<GamePolicy,'game_key'|'play_tier'>[],game:string,tier:number):string|null{
- if(game==='zzz'&&tier!==1)return '绝区零为固定核心席位'
- if(tier===1||tier===2){const occupied=policies.filter(p=>p.game_key!==game&&p.play_tier===tier).length;if(occupied>=2)return tierLabels[tier]+'席位已满；请先让出一个席位'}
+ if(![3,4,5].includes(tier))return '请选择游玩、观望或休眠'
  return null
 }
 export const routineLanes={daily:['must','optional'],weekly:['sprint','steady','wait','optional']}
 export function policyChange(before:GamePolicy,tier:number){
- if(!Number.isInteger(tier)||!Object.hasOwn(tierLabels,tier)||before.play_tier===tier)throw new Error('无有效等级修改')
+ if(!Number.isInteger(tier)||!Object.hasOwn(tierLabels,tier)||before.play_tier===tier)throw new Error('游玩状态未变更')
  // Preserve the full original row as the expected CAS value. Only authoritative policy fields are written.
  const {game_key,game_name,story_focus,game_kind,sort_order,effective_on}=before
  return {op:'upsert',game_key,expected:before,next:{game_key,game_name,play_tier:tier,story_focus,game_kind,sort_order,effective_on,routine_policy:isRequiredRoutineTier(tier)?'required':tier===3&&game_kind==='live_service'?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred'}}
